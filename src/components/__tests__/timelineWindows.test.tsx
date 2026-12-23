@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { render } from '@testing-library/react';
 import { SnowTimeline } from '@/components/SnowTimeline';
 import { MiniSnowTimeline } from '@/components/MiniSnowTimeline';
@@ -27,6 +27,10 @@ function day(date: string, snowfallSum: number): DailyMetrics {
 beforeEach(() => {
   localStorage.clear();
   localStorage.setItem('pow_units', 'metric');
+});
+
+afterEach(() => {
+  localStorage.removeItem('pow_units');
 });
 
 describe('timeline calendar windows', () => {
