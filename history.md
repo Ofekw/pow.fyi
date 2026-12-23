@@ -1128,3 +1128,21 @@ Agents fetching HTML without running React previously received an empty shell. S
 ### Key files affected
 - `scripts/build-catalog.ts`, `package.json`, `index.html` — generate browseable content after the PWA build
 - `public/robots.txt`, `public/llms.txt`, `public/staticwebapp.config.json` — advertise the sitemap, explain data limits and exclude XML from SPA fallback
+
+## Forecast numbers in the static resort pages
+
+### What changed
+Each static resort page and JSON record now includes Pow.fyi's own 7-day mid-mountain forecast and the time it was fetched. The deploy workflow fetches the forecasts before building, and also runs every 6 hours to refresh them.
+
+### Why
+Open-Meteo's robots.txt blocks Claude's fetch tool, so agents could read the resort pages but not the forecasts they link to (issue #96). This trades some freshness for numbers that agents can read.
+
+### Key files affected
+- `scripts/forecasts.ts`, `package.json` — fetch forecasts through the app's multi-model and snowfall code
+- `scripts/build-catalog.ts` — writes them into the resort HTML and JSON
+- `.github/workflows/azure-static-web-apps-witty-pebble-0e18ab910.yml` — forecast step and 6-hour schedule
+- `public/llms.txt` — tells agents where the numbers are
+
+### Follow-up notes
+- Only mid-mountain is fetched, to stay well inside Open-Meteo's free daily limit (384 requests per run).
+- If a fetch fails, the build reuses the live site's numbers when they are under a day old. Otherwise the page keeps only the Open-Meteo links.

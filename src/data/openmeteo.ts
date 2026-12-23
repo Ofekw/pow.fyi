@@ -25,8 +25,26 @@ function qs(params: Record<string, string | number | boolean>): string {
     .join('&');
 }
 
-async function fetchJSON<T>(url: string): Promise<T> {
-  return fetchJSONWithRetry<T>(url, undefined, { label: 'Open-Meteo' });
+interface FetchOptions {
+  maxRetries?: number;
+  /** Stop waiting for a request after this long, retries included. */
+  timeoutMs?: number;
+  /** Receives each raw response. The mapped result can't show missing values. */
+  onModelData?: (data: OMForecastResponse) => void;
+}
+
+async function fetchJSON<T>(
+  url: string,
+  { maxRetries, timeoutMs }: FetchOptions = {},
+): Promise<T> {
+  const request = fetchJSONWithRetry<T>(url, undefined, { label: 'Open-Meteo', maxRetries });
+  if (timeoutMs === undefined) return request;
+
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error('Open-Meteo request timed out')), timeoutMs);
+  });
+  return Promise.race([request, timeout]).finally(() => clearTimeout(timer));
 }
 
 /* ── Forecast ───────────────────────────────────── */
@@ -231,6 +249,7 @@ export async function fetchForecast(
   forecastDays: number = 7,
   pastDays: number = 0,
   timezone: string = 'auto',
+  options: FetchOptions = {},
 ): Promise<BandForecast> {
   const params: Record<string, string | number | boolean> = {
     latitude: lat,
@@ -244,7 +263,8 @@ export async function fetchForecast(
   if (pastDays > 0) params.past_days = pastDays;
   const url = `${BASE}/forecast?${qs(params)}`;
 
-  const data = await fetchJSON<OMForecastResponse>(url);
+  const data = await fetchJSON<OMForecastResponse>(url, options);
+  options.onModelData?.(data);
   const hourly = mapHourly(data.hourly, elevation);
   return {
     band,
@@ -270,6 +290,7 @@ export async function fetchMultiModelForecast(
   forecastDays: number = 7,
   pastDays: number = 0,
   timezone: string = 'auto',
+  options: FetchOptions = {},
 ): Promise<BandForecast> {
   // Fire all model fetches in parallel; collect successes
   const results = await Promise.allSettled(
@@ -286,7 +307,7 @@ export async function fetchMultiModelForecast(
       };
       if (pastDays > 0) params.past_days = pastDays;
       const url = `${BASE}/forecast?${qs(params)}`;
-      return fetchJSON<OMForecastResponse>(url);
+      return fetchJSON<OMForecastResponse>(url, options);
     }),
   );
 
@@ -297,10 +318,11 @@ export async function fetchMultiModelForecast(
       ),
     )
     .map((r) => r.value);
+  successful.forEach((data) => options.onModelData?.(data));
 
   // If no model succeeded, fall back to the default best_match call
   if (successful.length === 0) {
-    return fetchForecast(lat, lon, elevation, band, forecastDays, pastDays, timezone);
+    return fetchForecast(lat, lon, elevation, band, forecastDays, pastDays, timezone, options);
   }
 
   // If only one model returned data, just use it directly
