@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import type { Resort, ResortForecast, BandForecast, HistoricalSnowDay } from '@/types';
 import { fetchHistorical, fetchMultiModelForecast } from '@/data/openmeteo';
 import { clearFetchCache } from '@/data/retryFetch';
@@ -40,8 +40,14 @@ export function useForecast(resort: Resort | undefined): UseForecastResult {
   const [error, setError] = useState<string | null>(null);
   const { tz } = useTimezone();
 
+  // Only the most recent load may update state, so a slow refresh can't
+  // overwrite the forecast for a resort or timezone picked after it.
+  const latestLoadId = useRef(0);
+
   const load = useCallback(async (fresh = false) => {
     if (!resort) return;
+    const loadId = ++latestLoadId.current;
+    const isLatest = () => loadId === latestLoadId.current;
     if (fresh) clearFetchCache();
     setLoading(true);
     setError(null);
@@ -50,9 +56,9 @@ export function useForecast(resort: Resort | undefined): UseForecastResult {
 
       // Fetch multi-model forecasts for all 3 bands in parallel
       const [base, mid, top] = await Promise.all([
-        fetchMultiModelForecast(resort.lat, resort.lon, resort.elevation.base, 'base', models, 7, 0, tz),
-        fetchMultiModelForecast(resort.lat, resort.lon, resort.elevation.mid, 'mid', models, 7, 0, tz),
-        fetchMultiModelForecast(resort.lat, resort.lon, resort.elevation.top, 'top', models, 7, 0, tz),
+        fetchMultiModelForecast(resort.lat, resort.lon, resort.elevation.base, 'base', models, 7, 0, tz, fresh),
+        fetchMultiModelForecast(resort.lat, resort.lon, resort.elevation.mid, 'mid', models, 7, 0, tz, fresh),
+        fetchMultiModelForecast(resort.lat, resort.lon, resort.elevation.top, 'top', models, 7, 0, tz, fresh),
       ]);
 
       // For US resorts, fetch NWS snowfall and blend (non-blocking)
@@ -70,6 +76,7 @@ export function useForecast(resort: Resort | undefined): UseForecastResult {
         }
       }
 
+      if (!isLatest()) return;
       setForecast({
         resort,
         fetchedAt: new Date().toISOString(),
@@ -78,9 +85,9 @@ export function useForecast(resort: Resort | undefined): UseForecastResult {
         top,
       });
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to load forecast');
+      if (isLatest()) setError(e instanceof Error ? e.message : 'Failed to load forecast');
     } finally {
-      setLoading(false);
+      if (isLatest()) setLoading(false);
     }
   }, [resort, tz]);
 

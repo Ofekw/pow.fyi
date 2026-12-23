@@ -25,8 +25,9 @@ function qs(params: Record<string, string | number | boolean>): string {
     .join('&');
 }
 
-async function fetchJSON<T>(url: string): Promise<T> {
-  return fetchJSONWithRetry<T>(url, undefined, { label: 'Open-Meteo' });
+/** `fresh` asks the service worker for current data instead of its cached copy. */
+async function fetchJSON<T>(url: string, fresh = false): Promise<T> {
+  return fetchJSONWithRetry<T>(url, fresh ? { cache: 'reload' } : undefined, { label: 'Open-Meteo' });
 }
 
 /* ── Forecast ───────────────────────────────────── */
@@ -231,6 +232,7 @@ export async function fetchForecast(
   forecastDays: number = 7,
   pastDays: number = 0,
   timezone: string = 'auto',
+  fresh: boolean = false,
 ): Promise<BandForecast> {
   const params: Record<string, string | number | boolean> = {
     latitude: lat,
@@ -244,7 +246,7 @@ export async function fetchForecast(
   if (pastDays > 0) params.past_days = pastDays;
   const url = `${BASE}/forecast?${qs(params)}`;
 
-  const data = await fetchJSON<OMForecastResponse>(url);
+  const data = await fetchJSON<OMForecastResponse>(url, fresh);
   const hourly = mapHourly(data.hourly, elevation);
   return {
     band,
@@ -270,6 +272,7 @@ export async function fetchMultiModelForecast(
   forecastDays: number = 7,
   pastDays: number = 0,
   timezone: string = 'auto',
+  fresh: boolean = false,
 ): Promise<BandForecast> {
   // Fire all model fetches in parallel; collect successes
   const results = await Promise.allSettled(
@@ -286,7 +289,7 @@ export async function fetchMultiModelForecast(
       };
       if (pastDays > 0) params.past_days = pastDays;
       const url = `${BASE}/forecast?${qs(params)}`;
-      return fetchJSON<OMForecastResponse>(url);
+      return fetchJSON<OMForecastResponse>(url, fresh);
     }),
   );
 
@@ -300,7 +303,7 @@ export async function fetchMultiModelForecast(
 
   // If no model succeeded, fall back to the default best_match call
   if (successful.length === 0) {
-    return fetchForecast(lat, lon, elevation, band, forecastDays, pastDays, timezone);
+    return fetchForecast(lat, lon, elevation, band, forecastDays, pastDays, timezone, fresh);
   }
 
   // If only one model returned data, just use it directly

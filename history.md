@@ -1128,3 +1128,18 @@ Agents fetching HTML without running React previously received an empty shell. S
 ### Key files affected
 - `scripts/build-catalog.ts`, `package.json`, `index.html` — generate browseable content after the PWA build
 - `public/robots.txt`, `public/llms.txt`, `public/staticwebapp.config.json` — advertise the sitemap, explain data limits and exclude XML from SPA fallback
+
+## Refresh Reloads Past Days
+
+### What changed
+The Refresh button on a resort page now reloads the past-days snowfall along with the forecast. Its Open-Meteo requests also skip the service worker's cached copy unless the network is down. Normal page loads still use `StaleWhileRevalidate`.
+
+### Why
+Past days load separately from the forecast, and Refresh only reloaded the forecast. On a page left open for days, the days in between showed "No data" in the snow timeline. The first Refresh also returned the old cached forecast.
+
+### Key files affected
+- `src/pages/ResortPage.tsx` — Refresh reloads recent days; days already covered by the forecast are left out of the timeline's past section
+- `src/data/openmeteo.ts`, `src/hooks/useWeather.ts` — `fresh` option that sends `cache: 'reload'`
+- `src/sw.ts` — `NetworkFirst` for those requests
+- `src/hooks/useWeather.ts` — a slow refresh can no longer overwrite a resort or timezone picked after it
+- `src/pages/__tests__/ResortPage.refresh.test.tsx`, `src/data/__tests__/retryFetch.reload.test.ts`, `src/hooks/__tests__/useForecast.test.tsx` — regression tests
