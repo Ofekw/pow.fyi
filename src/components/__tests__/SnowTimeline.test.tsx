@@ -197,6 +197,36 @@ describe('SnowTimeline', () => {
     expect(screen.getByRole('figure')).toBeInTheDocument();
   });
 
+  it('shows missing forecast dates as no-data bars instead of skipping them', () => {
+    const recent = [
+      makeDailyMetrics('2025-01-17', 5),
+      makeDailyMetrics('2025-01-18', 0),
+      makeDailyMetrics('2025-01-19', 12),
+    ];
+    const forecast = [
+      makeDailyMetrics('2025-01-22', 3),
+      makeDailyMetrics('2025-01-23', 8),
+      makeDailyMetrics('2025-01-24', 2),
+    ];
+
+    const { container } = renderTimeline(recent, forecast);
+
+    expect(
+      Array.from(container.querySelectorAll('.snow-timeline__section--past .snow-timeline__bar-label'))
+        .map((label) => label.textContent),
+    ).toEqual(['Fri', 'Sat', 'Sun', 'Mon', 'Tue']);
+    expect(
+      Array.from(container.querySelectorAll('.snow-timeline__section--past .snow-timeline__bar-value'))
+        .slice(-2)
+        .map((value) => value.textContent),
+    ).toEqual(['—', '—']);
+    expect(container.querySelector('.snow-timeline__section--past [title*="No data"]')).toBeInTheDocument();
+    expect(
+      Array.from(container.querySelectorAll('.snow-timeline__section--future .snow-timeline__bar-label'))
+        .map((label) => label.textContent),
+    ).toEqual(['Thu', 'Fri']);
+  });
+
   it('renders the today divider', () => {
     renderTimeline(recentDays, forecastDays);
     expect(screen.getByText('Today')).toBeInTheDocument();

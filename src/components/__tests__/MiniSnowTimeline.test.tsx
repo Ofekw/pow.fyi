@@ -107,6 +107,36 @@ describe('MiniSnowTimeline', () => {
     expect(screen.getByText('Today')).toBeInTheDocument();
   });
 
+  it('shows missing forecast dates as no-data bars instead of skipping them', () => {
+    const recent = [
+      makeDailyMetrics('2025-01-17', 5),
+      makeDailyMetrics('2025-01-18', 0),
+      makeDailyMetrics('2025-01-19', 12),
+    ];
+    const forecast = [
+      makeDailyMetrics('2025-01-22', 3),
+      makeDailyMetrics('2025-01-23', 8),
+      makeDailyMetrics('2025-01-24', 2),
+    ];
+
+    const { container } = renderMiniTimeline(recent, forecast);
+
+    expect(
+      Array.from(container.querySelectorAll('.mini-timeline__col:not(.mini-timeline__col--today) .mini-timeline__label'))
+        .slice(0, 5)
+        .map((label) => label.textContent),
+    ).toEqual(['Fri', 'Sat', 'Sun', 'Mon', 'Tue']);
+    expect(
+      Array.from(container.querySelectorAll('.mini-timeline__col[title*="No data"] .mini-timeline__value'))
+        .map((value) => value.textContent),
+    ).toEqual(['—', '—']);
+    expect(
+      Array.from(container.querySelectorAll('.mini-timeline__col:not(.mini-timeline__col--today) .mini-timeline__label'))
+        .slice(-2)
+        .map((label) => label.textContent),
+    ).toEqual(['Thu', 'Fri']);
+  });
+
   it('renders 15 columns total (7 past + 1 today + 7 future)', () => {
     const { container } = renderMiniTimeline(pastDays, forecastDays);
     const cols = container.querySelectorAll('.mini-timeline__col');

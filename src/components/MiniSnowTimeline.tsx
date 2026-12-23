@@ -11,6 +11,7 @@ import { useUnits } from '@/context/UnitsContext';
 import { useTimezone } from '@/context/TimezoneContext';
 import { cmToIn } from '@/utils/weather';
 import { splitDayPeriods, splitSnowAttributionPeriods, type SnowAttributionMode } from './snowTimelinePeriods';
+import { fillMissingTimelineDates } from './timelineDates';
 import './MiniSnowTimeline.css';
 
 interface Props {
@@ -35,15 +36,15 @@ export function MiniSnowTimeline({ pastDays, forecastDays, forecastHourly, attri
       isImperial ? +cmToIn(cm).toFixed(1) : +cm.toFixed(1);
 
     // Last 7 past days
-    const past = pastDays.slice(-7);
+    const past = fillMissingTimelineDates(pastDays.slice(-7), forecastDays[0]?.date);
     const pastBars = past.map((d) => ({
       date: d.date,
-      snow: toDisplay(d.snowfallSum),
+      snow: 'missing' in d ? null : toDisplay(d.snowfallSum),
     }));
 
     // Today = first forecast day
     const [todayDay, ...rest] = forecastDays;
-    const future = rest.slice(0, 7); // next 7 days
+    const future = fillMissingTimelineDates(rest.slice(0, 7)); // next 7 days
 
     // Compute per-day period bars — ski mode uses attribution periods, calendar uses AM/PM/Overnight
     function getPeriods(date: string) {
@@ -86,6 +87,10 @@ export function MiniSnowTimeline({ pastDays, forecastDays, forecastHourly, attri
       : null;
 
     const futureBars = future.map((d) => {
+      if ('missing' in d) {
+        return { date: d.date, snow: null, am: 0, pm: 0, overnight: 0 };
+      }
+
       const periods = getPeriods(d.date);
       return {
         date: d.date,
@@ -104,10 +109,10 @@ export function MiniSnowTimeline({ pastDays, forecastDays, forecastHourly, attri
       ? [todayBar.am, todayBar.pm, todayBar.overnight]
       : (todayBar ? [todayBar.snow] : []);
     const allSnow = [
-      ...pastBars.map((b) => b.snow),
+      ...pastBars.flatMap((b) => b.snow === null ? [] : [b.snow]),
       ...todayPeriodSnow,
       ...futureBars.flatMap((b) =>
-        forecastHourly ? [b.am, b.pm, b.overnight] : [b.snow],
+        b.snow === null ? [] : (forecastHourly ? [b.am, b.pm, b.overnight] : [b.snow]),
       ),
     ];
     const maxSnow = Math.max(...allSnow, 0.1);
@@ -164,20 +169,21 @@ export function MiniSnowTimeline({ pastDays, forecastDays, forecastHourly, attri
   /** Render a future-style bar (with optional AM/PM/Overnight sub-bars) */
   const renderFutureBar = (bar: {
     date: string;
-    snow: number;
+    snow: number | null;
     am: number;
     pm: number;
     overnight: number;
   }) => {
     const hasPeriods = forecastHourly && (bar.am > 0 || bar.pm > 0 || bar.overnight > 0);
+    const snowText = bar.snow === null ? '—' : bar.snow;
     return (
       <div
         key={bar.date}
         className="mini-timeline__col"
-        title={`${fmtDay(bar.date)}: ${bar.snow}${unit}`}
+        title={`${fmtDay(bar.date)}: ${bar.snow === null ? 'No data' : `${bar.snow}${unit}`}`}
       >
         <span className="mini-timeline__value">
-          {bar.snow}
+          {snowText}
         </span>
         {hasPeriods ? (
           renderPeriodBars(bar)
@@ -185,7 +191,7 @@ export function MiniSnowTimeline({ pastDays, forecastDays, forecastHourly, attri
           <div className="mini-timeline__track">
             <div
               className="mini-timeline__bar mini-timeline__bar--future"
-              style={{ height: `${Math.max((bar.snow / maxSnow) * 100, bar.snow > 0 ? 4 : 0)}%` }}
+              style={{ height: `${Math.max(((bar.snow ?? 0) / maxSnow) * 100, (bar.snow ?? 0) > 0 ? 4 : 0)}%` }}
             />
           </div>
         )}
@@ -201,15 +207,15 @@ export function MiniSnowTimeline({ pastDays, forecastDays, forecastHourly, attri
         <div
           key={bar.date}
           className="mini-timeline__col"
-          title={`${fmtDay(bar.date)}: ${bar.snow}${unit}`}
+          title={`${fmtDay(bar.date)}: ${bar.snow === null ? 'No data' : `${bar.snow}${unit}`}`}
         >
           <span className="mini-timeline__value">
-            {bar.snow}
+            {bar.snow ?? '—'}
           </span>
           <div className="mini-timeline__track">
             <div
               className="mini-timeline__bar mini-timeline__bar--past"
-              style={{ height: `${Math.max((bar.snow / maxSnow) * 100, bar.snow > 0 ? 4 : 0)}%` }}
+              style={{ height: `${Math.max(((bar.snow ?? 0) / maxSnow) * 100, (bar.snow ?? 0) > 0 ? 4 : 0)}%` }}
             />
           </div>
           <span className="mini-timeline__label">{fmtDay(bar.date)}</span>
