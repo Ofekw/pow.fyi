@@ -36,15 +36,15 @@ export function MiniSnowTimeline({ pastDays, forecastDays, forecastHourly, attri
       isImperial ? +cmToIn(cm).toFixed(1) : +cm.toFixed(1);
 
     // Last 7 past days
-    const past = fillMissingTimelineDates(pastDays.slice(-7), forecastDays[0]?.date);
+    const past = fillMissingTimelineDates(pastDays.slice(-7), forecastDays[0]?.date).slice(-7);
     const pastBars = past.map((d) => ({
       date: d.date,
       snow: 'missing' in d ? null : toDisplay(d.snowfallSum),
     }));
 
     // Today = first forecast day
-    const [todayDay, ...rest] = forecastDays;
-    const future = fillMissingTimelineDates(rest.slice(0, 7)); // next 7 days
+    const [todayDay] = forecastDays;
+    const future = fillMissingTimelineDates(forecastDays.slice(0, 8)).slice(1, 8); // next 7 days
 
     // Compute per-day period bars — ski mode uses attribution periods, calendar uses AM/PM/Overnight
     function getPeriods(date: string) {

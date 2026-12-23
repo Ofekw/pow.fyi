@@ -44,10 +44,10 @@ export function SnowTimeline({
 
   const { pastBars, todayBar, futureBars, maxSnow, pastTotal, futureTotal } = useMemo(() => {
     // Take last 7 past days
-    const past = fillMissingTimelineDates(recentDays.slice(-7), forecastDays[0]?.date);
+    const past = fillMissingTimelineDates(recentDays.slice(-7), forecastDays[0]?.date).slice(-7);
     // First forecast day is today; the rest are future
-    const [todayDay, ...rest] = forecastDays;
-    const future = fillMissingTimelineDates(rest.slice(0, 7));
+    const [todayDay] = forecastDays;
+    const future = fillMissingTimelineDates(forecastDays.slice(0, 8)).slice(1, 8);
 
     const toDisplay = (cm: number) =>
       isImperial ? +cmToIn(cm).toFixed(1) : +cm.toFixed(1);
