@@ -1116,3 +1116,15 @@ The previous stale-page reload guard only helped already-open tabs. Reopened PWA
 - `src/main.tsx` — delays initial render until startup cache cleanup completes
 - `src/data/__tests__/retryFetch.test.ts` — added stale tag regression coverage for the in-memory cache
 - `src/__tests__/pwa.test.ts` — added startup stale-cache coverage and updated async PWA bootstrap assertions
+
+## Resort discovery without JavaScript
+
+### What changed
+The production build now publishes a linked HTML directory, resort pages, JSON records and a sitemap from the resort catalog. Each resort links to live Open-Meteo data at all three elevations. The interactive app still calculates its own blended forecast.
+
+### Why
+Agents fetching HTML without running React previously received an empty shell. Static pages now expose resort information and direct weather requests without freezing forecast values at build time.
+
+### Key files affected
+- `scripts/build-catalog.ts`, `package.json`, `index.html` — generate browseable content after the PWA build
+- `public/robots.txt`, `public/llms.txt`, `public/staticwebapp.config.json` — advertise the sitemap, explain data limits and exclude XML from SPA fallback
