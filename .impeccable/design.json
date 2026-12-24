@@ -1,0 +1,191 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-24T06:47:03.455Z",
+  "title": "Design System: Pow.fyi",
+  "extensions": {
+    "colorMeta": {
+      "primary": {
+        "role": "primary", "displayName": "Sun Peach",
+        "tonalRamp": ["oklch(from var(--color-primary) 15% c h)", "oklch(from var(--color-primary) 26% c h)", "oklch(from var(--color-primary) 38% c h)", "oklch(from var(--color-primary) 49% c h)", "oklch(from var(--color-primary) 61% c h)", "oklch(from var(--color-primary) 72% c h)", "oklch(from var(--color-primary) 84% c h)", "oklch(from var(--color-primary) 95% c h)"]
+      },
+      "accent": {
+        "role": "secondary", "displayName": "Ice Blue",
+        "tonalRamp": ["oklch(from var(--color-accent) 15% c h)", "oklch(from var(--color-accent) 26% c h)", "oklch(from var(--color-accent) 38% c h)", "oklch(from var(--color-accent) 49% c h)", "oklch(from var(--color-accent) 61% c h)", "oklch(from var(--color-accent) 72% c h)", "oklch(from var(--color-accent) 84% c h)", "oklch(from var(--color-accent) 95% c h)"]
+      },
+      "chart-past": {
+        "role": "tertiary", "displayName": "Dusk Violet",
+        "tonalRamp": ["oklch(from var(--chart-past) 15% c h)", "oklch(from var(--chart-past) 26% c h)", "oklch(from var(--chart-past) 38% c h)", "oklch(from var(--chart-past) 49% c h)", "oklch(from var(--chart-past) 61% c h)", "oklch(from var(--chart-past) 72% c h)", "oklch(from var(--chart-past) 84% c h)", "oklch(from var(--chart-past) 95% c h)"]
+      },
+      "chart-am": {
+        "role": "tertiary", "displayName": "Morning Gold",
+        "tonalRamp": ["oklch(from var(--chart-am) 15% c h)", "oklch(from var(--chart-am) 26% c h)", "oklch(from var(--chart-am) 38% c h)", "oklch(from var(--chart-am) 49% c h)", "oklch(from var(--chart-am) 61% c h)", "oklch(from var(--chart-am) 72% c h)", "oklch(from var(--chart-am) 84% c h)", "oklch(from var(--chart-am) 95% c h)"]
+      },
+      "chart-night": {
+        "role": "tertiary", "displayName": "Night Lilac",
+        "tonalRamp": ["oklch(from var(--chart-night) 15% c h)", "oklch(from var(--chart-night) 26% c h)", "oklch(from var(--chart-night) 38% c h)", "oklch(from var(--chart-night) 49% c h)", "oklch(from var(--chart-night) 61% c h)", "oklch(from var(--chart-night) 72% c h)", "oklch(from var(--chart-night) 84% c h)", "oklch(from var(--chart-night) 95% c h)"]
+      },
+      "chart-rain": {
+        "role": "tertiary", "displayName": "Rain Mint",
+        "tonalRamp": ["oklch(from var(--chart-rain) 15% c h)", "oklch(from var(--chart-rain) 26% c h)", "oklch(from var(--chart-rain) 38% c h)", "oklch(from var(--chart-rain) 49% c h)", "oklch(from var(--chart-rain) 61% c h)", "oklch(from var(--chart-rain) 72% c h)", "oklch(from var(--chart-rain) 84% c h)", "oklch(from var(--chart-rain) 95% c h)"]
+      },
+      "chart-temp-high": {
+        "role": "tertiary", "displayName": "High Coral",
+        "tonalRamp": ["oklch(from var(--chart-temp-high) 15% c h)", "oklch(from var(--chart-temp-high) 26% c h)", "oklch(from var(--chart-temp-high) 38% c h)", "oklch(from var(--chart-temp-high) 49% c h)", "oklch(from var(--chart-temp-high) 61% c h)", "oklch(from var(--chart-temp-high) 72% c h)", "oklch(from var(--chart-temp-high) 84% c h)", "oklch(from var(--chart-temp-high) 95% c h)"]
+      },
+      "chart-temp-low": {
+        "role": "tertiary", "displayName": "Low Periwinkle",
+        "tonalRamp": ["oklch(from var(--chart-temp-low) 15% c h)", "oklch(from var(--chart-temp-low) 26% c h)", "oklch(from var(--chart-temp-low) 38% c h)", "oklch(from var(--chart-temp-low) 49% c h)", "oklch(from var(--chart-temp-low) 61% c h)", "oklch(from var(--chart-temp-low) 72% c h)", "oklch(from var(--chart-temp-low) 84% c h)", "oklch(from var(--chart-temp-low) 95% c h)"]
+      },
+      "chart-freezing": {
+        "role": "tertiary", "displayName": "Freezing Cyan",
+        "tonalRamp": ["oklch(from var(--chart-freezing) 15% c h)", "oklch(from var(--chart-freezing) 26% c h)", "oklch(from var(--chart-freezing) 38% c h)", "oklch(from var(--chart-freezing) 49% c h)", "oklch(from var(--chart-freezing) 61% c h)", "oklch(from var(--chart-freezing) 72% c h)", "oklch(from var(--chart-freezing) 84% c h)", "oklch(from var(--chart-freezing) 95% c h)"]
+      },
+      "warning": {
+        "role": "tertiary", "displayName": "Star Amber",
+        "tonalRamp": ["oklch(from var(--color-warning) 15% c h)", "oklch(from var(--color-warning) 26% c h)", "oklch(from var(--color-warning) 38% c h)", "oklch(from var(--color-warning) 49% c h)", "oklch(from var(--color-warning) 61% c h)", "oklch(from var(--color-warning) 72% c h)", "oklch(from var(--color-warning) 84% c h)", "oklch(from var(--color-warning) 95% c h)"]
+      },
+      "success": {
+        "role": "tertiary", "displayName": "Mint",
+        "tonalRamp": ["oklch(from var(--color-success) 15% c h)", "oklch(from var(--color-success) 26% c h)", "oklch(from var(--color-success) 38% c h)", "oklch(from var(--color-success) 49% c h)", "oklch(from var(--color-success) 61% c h)", "oklch(from var(--color-success) 72% c h)", "oklch(from var(--color-success) 84% c h)", "oklch(from var(--color-success) 95% c h)"]
+      },
+      "danger": {
+        "role": "tertiary", "displayName": "Rose",
+        "tonalRamp": ["oklch(from var(--color-danger) 15% c h)", "oklch(from var(--color-danger) 26% c h)", "oklch(from var(--color-danger) 38% c h)", "oklch(from var(--color-danger) 49% c h)", "oklch(from var(--color-danger) 61% c h)", "oklch(from var(--color-danger) 72% c h)", "oklch(from var(--color-danger) 84% c h)", "oklch(from var(--color-danger) 95% c h)"]
+      },
+      "bg": {
+        "role": "neutral", "displayName": "Night Indigo",
+        "tonalRamp": ["oklch(from var(--color-bg) 15% c h)", "oklch(from var(--color-bg) 26% c h)", "oklch(from var(--color-bg) 38% c h)", "oklch(from var(--color-bg) 49% c h)", "oklch(from var(--color-bg) 61% c h)", "oklch(from var(--color-bg) 72% c h)", "oklch(from var(--color-bg) 84% c h)", "oklch(from var(--color-bg) 95% c h)"]
+      },
+      "surface": {
+        "role": "neutral", "displayName": "Slate",
+        "tonalRamp": ["oklch(from var(--color-surface) 15% c h)", "oklch(from var(--color-surface) 26% c h)", "oklch(from var(--color-surface) 38% c h)", "oklch(from var(--color-surface) 49% c h)", "oklch(from var(--color-surface) 61% c h)", "oklch(from var(--color-surface) 72% c h)", "oklch(from var(--color-surface) 84% c h)", "oklch(from var(--color-surface) 95% c h)"]
+      },
+      "surface-raised": {
+        "role": "neutral", "displayName": "Raised Slate",
+        "tonalRamp": ["oklch(from var(--color-surface-raised) 15% c h)", "oklch(from var(--color-surface-raised) 26% c h)", "oklch(from var(--color-surface-raised) 38% c h)", "oklch(from var(--color-surface-raised) 49% c h)", "oklch(from var(--color-surface-raised) 61% c h)", "oklch(from var(--color-surface-raised) 72% c h)", "oklch(from var(--color-surface-raised) 84% c h)", "oklch(from var(--color-surface-raised) 95% c h)"]
+      },
+      "surface-alt": {
+        "role": "neutral", "displayName": "Active Slate",
+        "tonalRamp": ["oklch(from var(--color-surface-alt) 15% c h)", "oklch(from var(--color-surface-alt) 26% c h)", "oklch(from var(--color-surface-alt) 38% c h)", "oklch(from var(--color-surface-alt) 49% c h)", "oklch(from var(--color-surface-alt) 61% c h)", "oklch(from var(--color-surface-alt) 72% c h)", "oklch(from var(--color-surface-alt) 84% c h)", "oklch(from var(--color-surface-alt) 95% c h)"]
+      },
+      "border": {
+        "role": "neutral", "displayName": "Blue Grey",
+        "tonalRamp": ["oklch(from var(--color-border) 15% c h)", "oklch(from var(--color-border) 26% c h)", "oklch(from var(--color-border) 38% c h)", "oklch(from var(--color-border) 49% c h)", "oklch(from var(--color-border) 61% c h)", "oklch(from var(--color-border) 72% c h)", "oklch(from var(--color-border) 84% c h)", "oklch(from var(--color-border) 95% c h)"]
+      },
+      "text": {
+        "role": "neutral", "displayName": "Snow White",
+        "tonalRamp": ["oklch(from var(--color-text) 15% c h)", "oklch(from var(--color-text) 26% c h)", "oklch(from var(--color-text) 38% c h)", "oklch(from var(--color-text) 49% c h)", "oklch(from var(--color-text) 61% c h)", "oklch(from var(--color-text) 72% c h)", "oklch(from var(--color-text) 84% c h)", "oklch(from var(--color-text) 95% c h)"]
+      },
+      "text-muted": {
+        "role": "neutral", "displayName": "Haze",
+        "tonalRamp": ["oklch(from var(--color-text-muted) 15% c h)", "oklch(from var(--color-text-muted) 26% c h)", "oklch(from var(--color-text-muted) 38% c h)", "oklch(from var(--color-text-muted) 49% c h)", "oklch(from var(--color-text-muted) 61% c h)", "oklch(from var(--color-text-muted) 72% c h)", "oklch(from var(--color-text-muted) 84% c h)", "oklch(from var(--color-text-muted) 95% c h)"]
+      }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Tightly set, balanced ski-film titles." },
+      "headline": { "displayName": "Headline", "purpose": "Section and chart headings with lighter qualifiers." },
+      "title": { "displayName": "Title", "purpose": "Mountain names in comparison rows." },
+      "body": { "displayName": "Body", "purpose": "Explanations and supporting copy." },
+      "label": { "displayName": "Label", "purpose": "Period names and elevation context." },
+      "snow-total": { "displayName": "Snow total", "purpose": "The selected day's total, heavier than individual periods." }
+    },
+    "shadows": [
+      { "name": "search", "value": "0 6px 20px rgb(10 12 28 / 20%)", "purpose": "Separate light search from the ridge." },
+      { "name": "lg", "value": "0 8px 24px rgba(0, 0, 0, 0.4)", "purpose": "Menus, popovers and share notifications." },
+      { "name": "chart-tooltip", "value": "0 6px 18px rgb(0 0 0 / 30%)", "purpose": "Confined readings above a plot." }
+    ],
+    "motion": [
+      { "name": "first-light", "value": "1.1s cubic-bezier(.16, 1, .3, 1)", "purpose": "Lift the ridge 7px into place only when motion is allowed." },
+      { "name": "sky-emerge", "value": ".7s cubic-bezier(.16, 1, .3, 1)", "purpose": "Reveal the sun or moon when the resort's current weather arrives." },
+      { "name": "sky-drift", "value": "22s ease-in-out infinite alternate", "purpose": "Move the cloud layer behind the peaks while the ridge is visible and motion is enabled." },
+      { "name": "sky-fall", "value": "1.9s linear infinite", "purpose": "Move one seamless tile of foreground snow. Use 3.1s for distant snow and .55s for rain." },
+      { "name": "shimmer", "value": "1.8s ease-in-out infinite", "purpose": "Move a raised-slate highlight over loading placeholders." },
+      { "name": "plot-enter", "value": "350ms", "purpose": "Default chart entrance." },
+      { "name": "plot-update", "value": "200ms", "purpose": "Default chart update; tooltip movement is immediate." }
+    ],
+    "breakpoints": [
+      { "name": "local-labels-max", "value": "939px" },
+      { "name": "stack-plots-max", "value": "800px" },
+      { "name": "stack-timeline-max", "value": "740px" },
+      { "name": "stack-temperatures-max", "value": "700px" },
+      { "name": "stack-favorites-max", "value": "649px" },
+      { "name": "compact-controls-max", "value": "640px" },
+      { "name": "weekday-only-max", "value": "480px" },
+      { "name": "mark-only-max", "value": "374px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Home and units",
+      "kind": "nav",
+      "refersTo": "masthead",
+      "description": "The home mark and a quiet preference button share the sticky indigo bar.",
+      "html": "<nav class='ds-masthead'><a href='/' aria-label='Pow.fyi home'><svg aria-hidden='true' viewBox='0 0 44 32' width='42' height='32'><circle cx='30' cy='11' r='9' fill='var(--color-primary)'/><path d='M0 28 17 3l10 15 5-7 12 17H32l-4-6-4 6h-8l6-9-5-7Z' fill='currentColor'/></svg><span>pow<span>.</span>fyi</span></a><button type='button' aria-label='Switch to metric units'>°F / in<span> / ft</span></button></nav>",
+      "css": ".ds-masthead{display:flex;align-items:center;justify-content:space-between;min-height:var(--bar-height);background:var(--color-bg);font-family:var(--font-sans)}.ds-masthead a{display:flex;align-items:center;gap:var(--space-sm);color:var(--color-text);font-size:1.45rem;font-weight:880;line-height:1;letter-spacing:-.04em;font-stretch:116%;text-decoration:none}.ds-masthead a>span{transform:skew(-8deg)}.ds-masthead span span{color:var(--color-primary)}.ds-masthead button{background:none;border:0;padding:0 12px;min-height:42px;border-radius:var(--radius-md);font:570 .875rem/1.5 var(--font-sans);color:var(--color-text-muted);white-space:pre;cursor:pointer}.ds-masthead button:hover{background:var(--color-surface-raised);color:var(--color-text)}.ds-masthead :focus-visible{outline:2px solid var(--color-accent);outline-offset:2px}@media(max-width:640px){.ds-masthead a{font-size:1.125rem;gap:5px}.ds-masthead svg{width:32px}.ds-masthead button{font-size:.8125rem;padding-inline:7px}.ds-masthead button span{display:none}}@media(max-width:374px){.ds-masthead a>span{display:none}.ds-masthead a{min-width:40px;min-height:42px}}"
+    },
+    {
+      "name": "Favorite star",
+      "kind": "button",
+      "refersTo": "favorite-button",
+      "description": "An independent star target beside a resort name; a filled star means saved.",
+      "html": "<button type='button' class='ds-star' aria-label='Add to favorites' aria-pressed='false'><svg width='19' height='19' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 21 12 17.77 5.82 21 7 14.14 2 9.27l6.91-1.01L12 2z'/></svg></button>",
+      "css": ".ds-star{display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:var(--radius-sm);background:var(--color-surface);color:var(--color-text-muted);cursor:pointer}.ds-star:is(:hover,[aria-pressed=true]){color:var(--color-warning)}.ds-star[aria-pressed=true] svg{fill:currentColor}.ds-star:focus-visible{outline:2px solid var(--color-accent);outline-offset:2px}"
+    },
+    {
+      "name": "Resort search",
+      "kind": "input",
+      "refersTo": "resort-search",
+      "description": "Light search field with a separate Nearby action and a peach focus ring.",
+      "html": "<div class='ds-search'><svg aria-hidden='true' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-linecap='round' stroke-width='2'><circle cx='11' cy='11' r='8'/><path d='m21 21-4.35-4.35'/></svg><input type='search' aria-label='Search resorts' placeholder='Search resorts…' autocomplete='off'><button type='button' aria-label='Show nearby resorts'><svg aria-hidden='true' width='16' height='16' viewBox='0 0 24 24' stroke='currentColor' stroke-linejoin='round' stroke-width='2' fill='none'><path d='M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z'/><circle cx='12' cy='10' r='3'/></svg>Nearby</button></div>",
+      "css": ".ds-search{position:relative;width:100%;color-scheme:light}.ds-search input{width:100%;height:56px;padding:var(--space-sm) 117px var(--space-sm) var(--space-2xl);border:none;border-radius:10px;background:var(--color-text);color:var(--color-bg);font:520 1.0625rem/1.5 var(--font-sans);box-shadow:0 6px 20px rgb(10 12 28 / 20%)}.ds-search input::placeholder{color:#505976;opacity:1}.ds-search input:focus{outline:3px solid var(--color-primary);outline-offset:3px}.ds-search>svg{position:absolute;left:18px;top:50%;transform:translateY(-50%);color:#485574;pointer-events:none}.ds-search button{position:absolute;right:4px;top:4px;bottom:4px;display:flex;align-items:center;gap:6px;padding:0 14px;border:0;border-radius:7px;background:none;color:#353e65;font:650 .9375rem/1.5 var(--font-sans);cursor:pointer}.ds-search button::before{content:'';position:absolute;left:0;width:1px;height:24px;background:#c3cce0}.ds-search button:is(:hover,:focus-visible,:active){background:#dfe6f8;color:var(--color-bg)}.ds-search button:focus-visible{outline:2px solid #353e65;outline-offset:2px}@media(max-width:640px){.ds-search input{height:52px;padding-inline:40px 96px;font-size:1rem}.ds-search>svg{left:13px}.ds-search button{padding-inline:10px;gap:4px;font-size:.875rem}}"
+    },
+    {
+      "name": "Snow window",
+      "kind": "chip",
+      "refersTo": "snow-window",
+      "description": "Native radio segments distinguish the checked window from keyboard focus.",
+      "html": "<fieldset class='ds-window' aria-label='Daily snow attribution'><label><input type='radio' name='ds-attribution' value='calendar' checked><span>Calendar day</span></label><label><input type='radio' name='ds-attribution' value='ski'><span>Ski day</span></label></fieldset>",
+      "css": ".ds-window{display:flex;width:max-content;gap:2px;margin:0;padding:3px;background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);font:590 .875rem/1.5 var(--font-sans)}.ds-window label{position:relative;cursor:pointer}.ds-window input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:inherit}.ds-window span{display:block;padding:7px 14px;border-radius:5px;color:var(--color-text-muted)}.ds-window label:hover span{color:var(--color-text)}.ds-window input:checked+span{background:var(--color-surface-alt);color:var(--color-text)}.ds-window input:focus-visible+span{outline:2px solid var(--color-accent)}@media(max-width:640px){.ds-window{font-size:.8125rem}.ds-window span{padding-inline:10px}}@media(max-width:389px){.ds-window span{padding-inline:7px}}"
+    },
+    {
+      "name": "Forecast days",
+      "kind": "card",
+      "refersTo": "day-card",
+      "description": "Adjacent resting and pressed day buttons with synthetic weather.",
+      "html": "<div class='ds-days' role='group' aria-label='Forecast day'><button type='button' aria-pressed='false'><span class='ds-date'>Thu <span>24</span></span><svg role='img' aria-label='Clear sky' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round'><circle cx='12' cy='12' r='4'/><path d='M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42'/></svg><span class='ds-snow'>0.0&quot;</span><span class='ds-temps'><span>28°F</span><span>14°F</span></span></button><button type='button' aria-pressed='true'><span class='ds-date'>Fri <span>25</span></span><svg role='img' aria-label='Snow' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round'><path d='M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242M8 15h.01M8 19h.01M12 17h.01M12 21h.01M16 15h.01M16 19h.01'/></svg><span class='ds-snow'>4.0&quot;</span><span class='ds-temps'><span>22°F</span><span>12°F</span></span></button></div>",
+      "css": ".ds-days{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);border-radius:var(--radius-md);background:var(--color-surface)}.ds-days button{display:flex;flex-direction:column;align-items:center;gap:7px;padding:14px 0;border:none;border-radius:var(--radius-md);background:none;color:var(--color-text);font:.9375rem/1.25 var(--font-sans);font-variant-numeric:tabular-nums;cursor:pointer}.ds-days button:hover{background:var(--color-surface-alt)}.ds-days button:focus-visible{outline:2px solid var(--color-accent);outline-offset:-2px}.ds-days .ds-date,.ds-days .ds-temps{display:flex;align-items:center;gap:5px}.ds-days .ds-date{font-weight:670}.ds-days .ds-date span{font-weight:490;color:var(--color-text-muted)}.ds-days svg{margin-block:2px}.ds-days .ds-snow{color:var(--color-accent);font-size:1.125rem;font-weight:760}.ds-days .ds-temps{font-size:.875rem;gap:9px}.ds-days .ds-temps span+span{color:var(--color-text-muted)}.ds-days button[aria-pressed=true]{background:var(--color-primary);color:var(--color-bg);outline-color:var(--color-bg)}.ds-days button[aria-pressed=true] span{color:inherit}@media(max-width:700px){.ds-days button{padding-block:10px;gap:5px;font-size:.875rem}.ds-days svg{width:20px;height:20px}.ds-days .ds-temps{flex-direction:column;gap:3px;font-size:.8125rem}.ds-days .ds-snow{font-size:.9375rem}}@media(max-width:480px){.ds-days .ds-date span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}.ds-days button{border-radius:5px}.ds-days .ds-snow{font-size:clamp(.8125rem,3.5vw,.9375rem);font-stretch:84%}.ds-days .ds-date,.ds-days .ds-temps{font-stretch:94%}}"
+    },
+    {
+      "name": "Snow by period",
+      "kind": "custom",
+      "refersTo": "day-amounts",
+      "description": "The selected reading's calendar-day amounts, with synthetic snowfall and labeled timeline keys.",
+      "html": "<dl class='ds-amounts' aria-label='Selected forecast'><div><dt>Snow</dt><dd>4.0 in</dd></div><div title='Morning — 12 am to 8 am'><dt><span class='ds-morning'></span>Morning</dt><dd>1.5 in</dd></div><div title='Day — 8 am to 6 pm'><dt><span class='ds-day'></span>Day</dt><dd>0.5 in</dd></div><div title='Night — 6 pm to 12 am'><dt><span class='ds-night'></span>Night</dt><dd>2.0 in</dd></div></dl>",
+      "css": ".ds-amounts{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;align-items:center;text-align:center;margin:0;padding-block:14px;border-block:1px solid var(--color-border);background:var(--color-surface-raised);color:var(--color-text);font:500 .875rem/1.3 var(--font-sans);font-variant-numeric:tabular-nums}.ds-amounts dt{display:flex;align-items:center;justify-content:center;gap:6px;color:var(--color-text-muted)}.ds-amounts dd{margin:4px 0 0;font-size:1.125rem;font-weight:670;white-space:nowrap}.ds-amounts div:first-child dd{color:var(--color-accent);font-weight:780}.ds-amounts dt span{width:9px;height:9px;border-radius:2px}.ds-amounts .ds-morning{background:var(--chart-am)}.ds-amounts .ds-day{background:var(--chart-snow)}.ds-amounts .ds-night{background:var(--chart-night)}@media(max-width:800px){.ds-amounts{padding-block:4px 10px}.ds-amounts div+div{border-left:1px solid #424c68}.ds-amounts dt{font-size:.8125rem;gap:4px}.ds-amounts dd{font-size:1rem;margin-top:2px}.ds-amounts dt span{width:7px;height:7px}}@media(max-width:359px){.ds-amounts dt{font-size:.75rem}.ds-amounts dd{font-size:.875rem}}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Alpenglow",
+    "overview": "A peach sun, cut-paper peaks and broad lettering borrow the opening frame of a ski film. The ridge fades into indigo before it reaches the figures. The forecast gets the quiet part of the frame.\n\nKeep the dawn sky on the finder. On a resort, the same peaks and chairlift sit under the mountain's current sky. The light, clouds and precipitation belong to the selected elevation now, not the selected forecast day. Leave the ridge unlit when the weather is unknown. Keep motion inside the illustration and preserve the weather cues in a still frame.\n\nRead down a column to compare mountains, then across a row to compare days. Tight labels, aligned numbers and a single warm selection make the same information useful at a glance and under close inspection.",
+    "keyCharacteristics": [
+      "Angular scenery, restrained controls and an uninterrupted indigo field.",
+      "Ice blue for forecast snow, peach for the chosen day.",
+      "Tabular figures and labeled periods at both chart and summary scale."
+    ],
+    "rules": [
+      { "name": "The Snow and Selection Rule", "body": "Forecast totals take ice blue; the chosen day takes peach. On solid peach, switch every figure and icon to indigo.", "section": "colors" },
+      { "name": "The Same Column Rule", "body": "Use tabular numerals. Keep the unit with its number and align like measures across mountains.", "section": "typography" },
+      { "name": "The One Sheet Rule", "body": "Separate comparable rows with a rule, not a stack of floating cards.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do carry the selected date from the day button into the reading and timeline.",
+      "Do repeat units and period names where a shared heading disappears.",
+      "Do show a dash or an unavailable message when a reading is missing."
+    ],
+    "donts": [
+      "Don't use peach for every checked control; quieter slate segments leave the chosen day distinct.",
+      "Don't turn a missing forecast into zero snow.",
+      "Don't remove legends or hide chart interactions to fit a phone."
+    ]
+  }
+}

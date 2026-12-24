@@ -1,21 +1,18 @@
 import { useState, useMemo, useEffect, useRef, useCallback, forwardRef } from 'react';
-import { Snowflake, Star } from 'lucide-react';
+import { ChevronDown, Star } from 'lucide-react';
 import { getResortBySlug, haversineKm } from '@/data/resorts';
 import { useFavorites } from '@/hooks/useFavorites';
-import { FavoriteCard } from '@/components/FavoriteCard';
+import { FavoriteCard, type SnowTotals } from '@/components/FavoriteCard';
+import { MiniSnowLegend, MiniSnowTimelineGroup } from '@/components/MiniSnowTimeline';
 import { SearchDropdown } from '@/components/SearchDropdown';
+import { SnowWindowToggle } from '@/components/SnowWindowToggle';
 import { useSnowAttribution } from '@/context/SnowAttributionContext';
-import type { SnowAttributionMode } from '@/components/snowTimelinePeriods';
+import { useUnits } from '@/context/UnitsContext';
 import argoImage from '@/resources/images/argo.jpg';
 import babkaImage from '@/resources/images/babka.png';
 import mfjhImage from '@/resources/images/mfjh.webp';
 import ofekImage from '@/resources/images/ofek.webp';
 import './HomePage.css';
-
-const SNOW_ATTRIBUTION_OPTIONS: Array<{ value: SnowAttributionMode; label: string }> = [
-  { value: 'calendar', label: 'Calendar day' },
-  { value: 'ski', label: 'Ski day' },
-];
 
 const BABKA_SIZE = 200;
 const BABKA_EYE_LEFT_X = 0.33;
@@ -169,14 +166,16 @@ type SortBy = 'distance' | 'past7' | 'next7';
 export function HomePage() {
   const [query, setQuery] = useState('');
   const { favorites, toggle, isFav } = useFavorites();
-  const { mode: snowAttributionMode, setMode: setSnowAttributionMode } = useSnowAttribution();
+  const { mode } = useSnowAttribution();
+  const { snow } = useUnits();
 
   const [sortBy, setSortBy] = useState<SortBy>('next7');
-  const [snowData, setSnowData] = useState<Map<string, { past7Snow: number; next7Snow: number }>>(new Map());
+  const [snowData, setSnowData] = useState<Map<string, SnowTotals>>(new Map());
   const [userLocation, setUserLocation] = useState<{ lat: number; lon: number } | null>(null);
   const [geoLoading, setGeoLoading] = useState(false);
+  const [geoError, setGeoError] = useState(false);
 
-  const handleDataLoaded = useCallback((slug: string, data: { past7Snow: number; next7Snow: number }) => {
+  const handleDataLoaded = useCallback((slug: string, data: SnowTotals) => {
     setSnowData((prev) => new Map(prev).set(slug, data));
   }, []);
 
@@ -184,20 +183,27 @@ export function HomePage() {
     if (sortBy !== 'distance') return;
     if (userLocation) return;
     if (!navigator.geolocation) {
+      setGeoError(true);
       setSortBy('next7');
       return;
     }
+    let cancelled = false;
     setGeoLoading(true);
     navigator.geolocation.getCurrentPosition(
       (pos) => {
+        if (cancelled) return;
         setUserLocation({ lat: pos.coords.latitude, lon: pos.coords.longitude });
         setGeoLoading(false);
       },
       () => {
+        if (cancelled) return;
+        setGeoError(true);
         setSortBy('next7');
         setGeoLoading(false);
       },
+      { timeout: 5000 },
     );
+    return () => { cancelled = true; };
   }, [sortBy, userLocation]);
 
   const normalizedQuery = query.toLowerCase();
@@ -321,81 +327,73 @@ export function HomePage() {
     return arr;
   }, [sortBy, favoriteResorts, snowData, userLocation]);
 
+  const hasFavorites = favoriteResorts.length > 0;
   return (
-    <div className="home">
-      <section className="home__hero">
-        <h1 className="home__title">
-          <span className="home__title-icon"><Snowflake size={36} /></span>
-        </h1>
-        <p className="home__subtitle">
-          Free &amp; open-source ski resort forecasts for North America
-        </p>
-        <SearchDropdown query={query} onQueryChange={setQuery} isFav={isFav} onToggleFavorite={toggle} />
-        {favoriteResorts.length > 0 && (
-          <div className="home__attribution-control">
-            <span className="home__attribution-label">Daily snow</span>
-            <fieldset className="home__attribution-toggle">
-              <legend className="home__sr-only">Daily snow attribution</legend>
-              {SNOW_ATTRIBUTION_OPTIONS.map((option) => (
-                <label
-                  key={option.value}
-                  className={`home__attribution-btn ${snowAttributionMode === option.value ? 'active' : ''}`}
-                >
-                  <input
-                    className="home__attribution-input"
-                    type="radio"
-                    name="snow-attribution-home"
-                    value={option.value}
-                    checked={snowAttributionMode === option.value}
-                    onChange={() => setSnowAttributionMode(option.value)}
-                  />
-                  <span>{option.label}</span>
-                </label>
-              ))}
-            </fieldset>
-          </div>
-        )}
-        {favoriteResorts.length === 0 && (
-          <p className="home__empty">Use the search bar to find and favorite resorts</p>
-        )}
+    <div className={hasFavorites ? 'home' : 'home home--empty'}>
+      <section className="alpine-header home__hero">
+        <div className="container">
+          <h1 className="home__title">Find your mountain</h1>
+          <p className="home__subtitle">
+            Free &amp; open-source ski resort forecasts for North America
+          </p>
+          <SearchDropdown query={query} onQueryChange={setQuery} isFav={isFav} onToggleFavorite={toggle} />
+          {!hasFavorites && (
+            <p className="home__empty">
+              <Star size={17} aria-hidden="true" />
+              Use the search bar to find and favorite resorts to compare snowfall here.
+            </p>
+          )}
+        </div>
       </section>
 
-      {/* Favourites section — only visible when at least one resort is favourited */}
-      {favoriteResorts.length > 0 && (
-        <section className="home__region home__favorites">
+      {hasFavorites && (
+        <section className="container home__favorites">
           <div className="home__favorites-header">
-            <h2 className="home__region-title"><Star size={16} fill="currentColor" className="home__fav-icon" /> Favorites</h2>
+            <h2>Favorites</h2>
+            <p>Mid-mountain snow in {snow === 'in' ? 'inches' : 'centimeters'}</p>
             <div className="home__sort-control">
               <label htmlFor="favorites-sort" className="home__sort-label">Sort by</label>
               <select
                 id="favorites-sort"
                 className="home__sort-select"
                 value={sortBy}
-                onChange={(e) => setSortBy(e.target.value as SortBy)}
+                onChange={(e) => {
+                  setGeoError(false);
+                  setSortBy(e.target.value as SortBy);
+                }}
               >
                 <option value="distance">Distance</option>
                 <option value="past7">Snow: Past 7 Days</option>
                 <option value="next7">Snow: Next 7 Days</option>
               </select>
-              {sortBy === 'distance' && geoLoading && (
-                <span className="home__sort-geo-loading">Getting location…</span>
-              )}
+              <ChevronDown size={15} aria-hidden="true" />
             </div>
+            <SnowWindowToggle mini />
+          </div>
+          {sortBy === 'distance' && geoLoading && <p role="status">Getting location…</p>}
+          {geoError && <p role="status">Location unavailable. Sorted by snow in the next 7 days.</p>}
+          <div className="home__columns" aria-hidden="true">
+            <span>Resort</span>
+            <span>Past 7 days</span>
+            <span>Next 7 days</span>
+            <MiniSnowLegend attributionMode={mode} />
+            <span>Tomorrow</span>
           </div>
           <div className="home__grid">
-            {sortedFavoriteResorts.map((r) => (
-              <FavoriteCard
-                key={r.slug}
-                resort={r}
-                onToggleFavorite={() => toggle(r.slug)}
-                loadDelay={favoriteResorts.indexOf(r) * 200}
-                onDataLoaded={handleDataLoaded}
-              />
-            ))}
+            <MiniSnowTimelineGroup>
+              {sortedFavoriteResorts.map((r) => (
+                <FavoriteCard
+                  key={r.slug}
+                  resort={r}
+                  onToggleFavorite={() => toggle(r.slug)}
+                  loadDelay={favoriteResorts.indexOf(r) * 200}
+                  onDataLoaded={handleDataLoaded}
+                />
+              ))}
+            </MiniSnowTimelineGroup>
           </div>
         </section>
       )}
-
 
       {/* Easter Egg: Show spinning image when user searches for "Ofek" */}
       {isOfekEasterEgg && (
@@ -472,7 +470,7 @@ export function HomePage() {
             src={mfjhImage}
             alt="MFJH easter egg"
             className="home__easter-egg-image--mfjh"
-            style={{ height: `${mfjhSize}vh`, maxWidth: '100vw' }}
+            style={{ transform: `scale(${mfjhSize / 100})` }}
           />
         </div>
       )}

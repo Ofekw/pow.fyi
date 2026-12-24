@@ -15,7 +15,7 @@ const __dirname = dirname(__filename);
 const SCREENSHOT_DIR = resolve(__dirname, '../screenshots');
 const MOCKS_DIR = resolve(__dirname, 'mocks');
 const BASE_URL = process.env.BASE_URL || 'http://localhost:4173';
-const MAX_LOG_URL_LENGTH = 80;
+const FAVORITES = ['crystal-mountain-wa', 'stevens-pass-wa', 'mt-baker-wa', 'summit-at-snoqualmie-wa'];
 
 // Viewport configurations
 const VIEWPORTS = {
@@ -25,8 +25,8 @@ const VIEWPORTS = {
 
 // Pages to screenshot
 const PAGES = [
-  { name: 'home', path: '/', waitFor: 'h1' },
-  { name: 'crystal-mountain', path: '/resort/crystal-mountain-wa', waitFor: 'h1' },
+  { name: 'home', path: '/', waitFor: '.fav-card:last-child .mini-timeline' },
+  { name: 'crystal-mountain', path: '/resort/crystal-mountain-wa', waitFor: '.recent-snow-chart canvas' },
 ];
 
 // Load mock data
@@ -34,6 +34,64 @@ async function loadMockData() {
   const mockFile = resolve(MOCKS_DIR, 'crystal-mountain-forecast.json');
   const content = await readFile(mockFile, 'utf-8');
   return JSON.parse(content);
+}
+
+// Repeat the fixture week across the requested history and forecast windows.
+// The browser clock and all three model responses share the same "today".
+function forecastWindow(sample, url) {
+  const { searchParams } = new URL(url);
+  const past = Number(searchParams.get('past_days'));
+  const days = past + Number(searchParams.get('forecast_days'));
+  const today = Date.parse(sample.daily.time[0]);
+  const elevation = Number(searchParams.get('elevation'));
+  const temperatureOffset = (sample.elevation - elevation) * 0.0065;
+
+  function rows(fields, perDay) {
+    return Object.fromEntries(Object.entries(fields).map(([key, values]) => {
+      const rows = Array.from({ length: days * perDay }, (_, i) => {
+        const offset = i - past * perDay;
+        if (key === 'time') {
+          const time = new Date(today + offset * 86400000 / perDay);
+          return time.toISOString().slice(0, perDay === 1 ? 10 : 16);
+        }
+        const value = values[(offset % values.length + values.length) % values.length];
+        // Use a drier history so the two weekly totals are distinguishable.
+        if (offset < 0 && /^(precipitation|snowfall|rain)(_sum)?$/.test(key)) return value * 0.6;
+        return key.includes('temperature') ? value + temperatureOffset : value;
+      });
+      return [key, rows];
+    }));
+  }
+
+  const hourly = rows(sample.hourly, 24);
+  hourly.is_day = hourly.time.map(time => Number(time.slice(11, 13) >= '07' && time.slice(11, 13) < '17'));
+  const current = {
+    time: `${sample.daily.time[0]}T07:30`,
+    weather_code: sample.hourly.weather_code[7],
+    is_day: 1,
+  };
+  return { ...sample, elevation, current, daily: rows(sample.daily, 1), hourly };
+}
+
+export async function createForecastPage(browser, viewport) {
+  const sample = await loadMockData();
+  const page = await browser.newPage({ viewport, timezoneId: sample.timezone, serviceWorkers: 'block' });
+  await page.clock.install({ time: new Date(`${sample.daily.time[0]}T15:30:00Z`) });
+  await page.addInitScript((slugs) => {
+    if (localStorage.getItem('pow_favorites') === null) {
+      const favorites = slugs.map((slug) => ({ slug, addedAt: new Date().toISOString() }));
+      localStorage.setItem('pow_favorites', JSON.stringify(favorites));
+    }
+  }, FAVORITES);
+  await page.route('**/*open-meteo.com/**', (route) =>
+    route.fulfill({ json: forecastWindow(sample, route.request().url()) }));
+  await page.route('https://api.weather.gov/**', (route) => {
+    const properties = route.request().url().includes('/points/')
+      ? { gridId: 'SEW', gridX: 1, gridY: 1 }
+      : { snowfallAmount: { uom: 'wmoUnit:mm', values: [] } };
+    return route.fulfill({ json: { properties } });
+  });
+  return page;
 }
 
 async function takeScreenshots() {
@@ -45,35 +103,13 @@ async function takeScreenshots() {
   // Ensure screenshot directory exists
   await mkdir(SCREENSHOT_DIR, { recursive: true });
 
-  // Load mock data
-  const mockForecast = await loadMockData();
+  const browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL });
 
-  // Launch browser
-  const browser = await chromium.launch();
-  
   try {
     for (const viewport of Object.keys(VIEWPORTS)) {
       console.log(`\nTaking ${viewport} screenshots...`);
-      
-      const context = await browser.newContext({
-        viewport: VIEWPORTS[viewport],
-        serviceWorkers: 'block',
-      });
-      
-      const page = await context.newPage();
-      
-      // Intercept Open-Meteo API calls and return mock data
-      await page.route('**/*open-meteo.com/**', async (route) => {
-        const url = route.request().url();
-        console.log(`  🔀 Intercepted API call: ${url.substring(0, MAX_LOG_URL_LENGTH)}...`);
-        
-        await route.fulfill({
-          status: 200,
-          contentType: 'application/json',
-          body: JSON.stringify(mockForecast),
-        });
-      });
-      
+      const page = await createForecastPage(browser, VIEWPORTS[viewport]);
+
       for (const pageConfig of PAGES) {
         const url = `${BASE_URL}${pageConfig.path}`;
         console.log(`  📸 ${pageConfig.name} (${viewport}): ${url}`);
@@ -85,8 +121,19 @@ async function takeScreenshots() {
           // Wait for main content to be visible
           await page.waitForSelector(pageConfig.waitFor, { timeout: 10000 });
           
-          // Give a bit more time for fonts, images, etc to load
-          await page.waitForTimeout(2000);
+          await page.evaluate(() => document.fonts.ready);
+          await page.waitForTimeout(500);
+
+          // DOM unit tests cannot detect a legend or total squeezing the day columns to zero.
+          const columns = page.locator('.mini-timeline__col, .snow-timeline__bar-col, .snow-timeline__today');
+          await columns.evaluateAll((days) => {
+            if (!days.length) throw new Error('Missing snow timeline');
+            for (const day of days) {
+              if (!day.clientWidth || day.scrollWidth > day.clientWidth + 1) {
+                throw new Error(`Snow timeline column does not fit: ${day.innerText}`);
+              }
+            }
+          });
           
           // Take screenshot
           const filename = `${pageConfig.name}-${viewport}.png`;
@@ -100,7 +147,7 @@ async function takeScreenshots() {
         }
       }
       
-      await context.close();
+      await page.close();
     }
   } finally {
     await browser.close();
@@ -109,8 +156,9 @@ async function takeScreenshots() {
   console.log('\n✓ All screenshots generated successfully!');
 }
 
-// Run the script
-takeScreenshots().catch((error) => {
-  console.error('Screenshot generation failed:', error);
-  process.exit(1);
-});
+if (import.meta.main) {
+  takeScreenshots().catch((error) => {
+    console.error('Screenshot generation failed:', error);
+    process.exit(1);
+  });
+}

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Star } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ChevronRight, Star } from 'lucide-react';
 import { WeatherIcon } from '@/components/icons';
 import type { Resort, DailyMetrics, HourlyMetrics } from '@/types';
 import { fetchMultiModelForecast } from '@/data/openmeteo';
@@ -20,12 +20,15 @@ interface Props {
   /** Stagger delay in ms to spread API requests across favorites */
   loadDelay?: number;
   /** Called once snow data is loaded, so the parent can sort by these values */
-  onDataLoaded?: (slug: string, data: { past7Snow: number; next7Snow: number }) => void;
+  onDataLoaded?: (slug: string, data: SnowTotals) => void;
 }
 
-interface SummaryData {
-  past7Snow: number;       // cm
-  next7Snow: number;       // cm
+export interface SnowTotals {
+  past7Snow: number | null;
+  next7Snow: number | null;
+}
+
+interface SummaryData extends SnowTotals {
   tomorrow: DailyMetrics | null;
   /** Past days for the mini timeline (chronological, oldest → newest) */
   timelinePast: DailyMetrics[];
@@ -75,12 +78,11 @@ export function FavoriteCard({ resort, onToggleFavorite, loadDelay = 0, onDataLo
 
         const futureData = futureResult.status === 'fulfilled' ? futureResult.value : null;
         const pastData = pastResult.status === 'fulfilled' ? pastResult.value : null;
-        if (!futureData && !pastData) throw new Error('Forecast unavailable');
-
         const byDate = new Map<string, DailyMetrics>();
         for (const day of pastData?.daily ?? []) byDate.set(day.date, day);
         for (const day of futureData?.daily ?? []) byDate.set(day.date, day);
         const dailyDays = [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
+        if (!dailyDays.length) throw new Error('Forecast unavailable');
 
         // US resorts: apply the same optional NWS blend used by useForecast.
         if (resort.country === 'US') {
@@ -110,14 +112,10 @@ export function FavoriteCard({ resort, onToggleFavorite, loadDelay = 0, onDataLo
         const futureDays = dailyDays.filter((d) => d.date >= today);
 
         // Summary windows: past 7d + next 7d
-        const past7Snow = pastDays
-          .slice(-7)
-          .reduce((sum: number, d: DailyMetrics) => sum + d.snowfallSum, 0);
-
-        // Calculate next 7 days from future days (including today)
-        const next7Snow = futureDays
-          .slice(0, 7)
-          .reduce((sum: number, d: DailyMetrics) => sum + d.snowfallSum, 0);
+        const total = (days: DailyMetrics[]) =>
+          days.length ? days.reduce((sum, d) => sum + d.snowfallSum, 0) : null;
+        const past7Snow = total(pastDays.slice(-7));
+        const next7Snow = total(futureDays.slice(0, 7));
 
         // Tomorrow: second element in futureDays (first is today)
         const tomorrow = futureDays[1] ?? null;
@@ -130,7 +128,9 @@ export function FavoriteCard({ resort, onToggleFavorite, loadDelay = 0, onDataLo
         setSummary({ past7Snow, next7Snow, tomorrow, timelinePast, timelineForecast, timelineHourly });
         onDataLoaded?.(resort.slug, { past7Snow, next7Snow });
       } catch {
-        // Silently fail — card still shows static info
+        if (cancelled) return;
+        setSummary(null);
+        onDataLoaded?.(resort.slug, { past7Snow: null, next7Snow: null });
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -148,86 +148,68 @@ export function FavoriteCard({ resort, onToggleFavorite, loadDelay = 0, onDataLo
     ? weatherDescription(summary.tomorrow.weatherCode)
     : null;
 
-  const navigate = useNavigate();
-
-  function handleCardClick(e: React.MouseEvent) {
-    // Don't navigate if the star button was clicked
-    if ((e.target as HTMLElement).closest('.fav-card__fav')) return;
-    navigate(`/resort/${resort.slug}`);
-  }
-
   return (
-    <div className="fav-card" onClick={handleCardClick} role="link" tabIndex={0}
-      onKeyDown={(e) => { if (e.key === 'Enter') navigate(`/resort/${resort.slug}`); }}>
-      <div className="fav-card__header">
-        <span className="fav-card__name">{resort.name}</span>
-        <button
-          className="fav-card__fav active"
-          onClick={onToggleFavorite}
-          aria-label="Remove from favorites"
-          title="Remove from favorites"
-        >
-          <Star size={18} fill="currentColor" />
-        </button>
-      </div>
-
-      <p className="fav-card__region">
-        {resort.region}, {resort.country}
-        <span className="fav-card__elev">
-          {fmtElevation(resort.elevation.base, elev)} – {fmtElevation(resort.elevation.top, elev)}
-        </span>
-      </p>
-
-      {loading ? (
-        <div className="fav-card__skeleton">
-          <div className="skeleton skeleton--text" style={{ width: '80%' }} />
-          <div className="skeleton skeleton--text" style={{ width: '60%', marginTop: '6px' }} />
-          <div className="fav-card__skeleton-grid">
-            <div className="skeleton skeleton--card" style={{ height: '48px' }} />
-            <div className="skeleton skeleton--card" style={{ height: '48px' }} />
-          </div>
+    <article className="fav-card">
+      <button
+        className="fav-card__fav"
+        onClick={onToggleFavorite}
+        aria-label={`Remove ${resort.name} from favorites`}
+        title="Remove from favorites"
+      >
+        <Star size={18} fill="currentColor" />
+      </button>
+      <Link className="fav-card__link" to={`/resort/${resort.slug}`} aria-label={`${resort.name} forecast`}>
+        <div className="fav-card__header">
+          <h3 className="fav-card__name">{resort.name}</h3>
+          <p className="fav-card__region">
+            {resort.region}, {resort.country}
+            <span className="fav-card__elev">
+              {fmtElevation(resort.elevation.base, elev)} – {fmtElevation(resort.elevation.top, elev)}
+            </span>
+          </p>
         </div>
-      ) : summary ? (
-        <>
-          {/* Tomorrow row */}
-          {summary.tomorrow && tomorrowDesc && (
-            <div className="fav-card__tomorrow">
-              <span className="fav-card__tomorrow-label">Tomorrow</span>
-              <span className="fav-card__tomorrow-weather">
-                <WeatherIcon name={tomorrowDesc.icon} size={16} /> {tomorrowDesc.label}
-              </span>
-              <span className="fav-card__tomorrow-temps">
-                {fmtTemp(summary.tomorrow.temperatureMin, temp)} / {fmtTemp(summary.tomorrow.temperatureMax, temp)}
-              </span>
-            </div>
-          )}
-
-          {/* Snow summary grid */}
-          <div className="fav-card__snow-grid">
-            <div className="fav-card__snow-stat">
-              <span className="fav-card__snow-label">Past 7 Days</span>
-              <span className="fav-card__snow-value">{fmtSnow(summary.past7Snow, snow)}</span>
-            </div>
-            <div className="fav-card__snow-stat">
-              <span className="fav-card__snow-label">Next 7 Days</span>
-              <span className="fav-card__snow-value">{fmtSnow(summary.next7Snow, snow)}</span>
-            </div>
+        {loading ? (
+          <div className="fav-card__status" role="status">
+            <span className="sr-only">Loading forecast for {resort.name}</span>
+            <div className="skeleton skeleton--text" />
           </div>
-
-          {/* Mini snow timeline: yesterday + next 4 days total */}
-          {summary.timelineForecast.length > 0 && (
-            <MiniSnowTimeline
-              pastDays={summary.timelinePast}
-              forecastDays={summary.timelineForecast}
-              forecastHourly={summary.timelineHourly}
-              attributionMode={attributionMode}
-            />
-          )}
-        </>
-      ) : (
-        <div className="fav-card__loading">Forecast unavailable</div>
-      )}
-
-    </div>
+        ) : summary ? (
+          <>
+            <div className="fav-card__past">
+              <span className="fav-card__label">Past 7 days</span>
+              <strong>{summary.past7Snow === null ? '—' : fmtSnow(summary.past7Snow, snow)}</strong>
+            </div>
+            <div className="fav-card__next">
+              <span className="fav-card__label">Next 7 days</span>
+              <strong>{summary.next7Snow === null ? '—' : fmtSnow(summary.next7Snow, snow)}</strong>
+            </div>
+            {summary.timelineForecast.length > 0 ? (
+              <MiniSnowTimeline
+                pastDays={summary.timelinePast}
+                forecastDays={summary.timelineForecast}
+                forecastHourly={summary.timelineHourly}
+                attributionMode={attributionMode}
+              />
+            ) : <span className="fav-card__missing">Forecast unavailable</span>}
+            <div className="fav-card__tomorrow">
+              <span className="fav-card__label">Tomorrow</span>
+              {summary.tomorrow && tomorrowDesc ? (
+                <>
+                  <span className="fav-card__tomorrow-weather">
+                    <WeatherIcon name={tomorrowDesc.icon} size={18} /> {tomorrowDesc.label}
+                  </span>
+                  <span className="fav-card__tomorrow-temps">
+                    {fmtTemp(summary.tomorrow.temperatureMin, temp)} / {fmtTemp(summary.tomorrow.temperatureMax, temp)}
+                  </span>
+                </>
+              ) : '—'}
+            </div>
+          </>
+        ) : (
+          <span className="fav-card__status">Forecast unavailable</span>
+        )}
+        <ChevronRight className="fav-card__arrow" size={18} aria-hidden="true" />
+      </Link>
+    </article>
   );
 }

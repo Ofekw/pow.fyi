@@ -116,7 +116,7 @@ export async function fetchStaticForecasts(
   const deadline = Date.now() + budgetMs;
   const inFlight = new Set<Promise<void>>();
 
-  // Share three starts per second across models, retries and best_match. At 25
+  // Share three starts per second across models, retries and best_match. At 28
   // variables per request this leaves headroom below Open-Meteo's 600 calls/min.
   let nextRequest = Promise.resolve();
   async function beforeRequest() {

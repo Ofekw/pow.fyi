@@ -1,143 +1,138 @@
 .fav-card {
-  background: var(--color-surface);
-  border: 1px solid var(--color-surface-alt);
-  border-radius: var(--radius-md);
-  padding: var(--space-md);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-sm);
-  transition: box-shadow 0.2s, transform 0.2s, border-color 0.2s;
-  cursor: pointer;
-  animation: fadeInUp 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+  position: relative;
+  border-bottom: 1px solid var(--color-border);
 }
-.fav-card:hover {
-  box-shadow: var(--shadow-card), 0 0 20px rgba(56, 189, 248, 0.08);
-  transform: translateY(-3px);
-  border-color: rgba(56, 189, 248, 0.2);
-}
-
-/* Header */
-.fav-card__header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-}
-.fav-card__name {
-  font-size: 1.1rem;
-  font-weight: 700;
-  color: var(--color-text);
-  text-decoration: none;
-}
-.fav-card__name:hover {
-  color: var(--color-accent);
-  text-decoration: none;
-}
-.fav-card__fav {
-  font-size: 1.3rem;
-  line-height: 1;
-  flex-shrink: 0;
-  display: flex;
+.fav-card__link {
+  display: grid;
+  grid-template-columns: var(--columns);
+  grid-template-areas: "resort past next chart tomorrow arrow";
   align-items: center;
-  transition: color 0.15s, transform 0.15s;
-  color: var(--color-text-muted);
+  column-gap: var(--column-gap);
+  padding: 16px 12px;
+  min-height: 119px;
+  color: var(--color-text);
 }
-.fav-card__fav:hover {
-  transform: scale(1.15);
+.fav-card__link:hover {
+  text-decoration: none;
+  background: var(--color-surface);
 }
-.fav-card__fav.active {
-  color: var(--color-warning);
+.fav-card__header { grid-area: resort; padding-left: 36px; }
+.fav-card__name {
+  font-size: clamp(1.0625rem, 1.6vw, 1.375rem);
+  font-weight: 720;
+  overflow-wrap: anywhere;
 }
-
-/* Region & elevation */
+.fav-card__link:is(:hover, :focus-visible) :is(.fav-card__name, .fav-card__arrow) {
+  color: var(--color-accent);
+}
 .fav-card__region {
   color: var(--color-text-muted);
-  font-size: 0.85rem;
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: var(--space-xs);
+  margin-top: 6px;
+  font-size: 0.875rem;
 }
-.fav-card__elev {
-  font-size: 0.75rem;
-  opacity: 0.7;
-}
-
-/* Loading skeleton */
-.fav-card__loading {
-  font-size: 0.8rem;
-  color: var(--color-text-muted);
-  padding: var(--space-sm) 0;
-}
-
-.fav-card__skeleton {
-  padding: var(--space-xs) 0;
-}
-
-.fav-card__skeleton-grid {
+.fav-card__elev { display: block; font-size: 0.8125rem; }
+.fav-card__fav {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 44px;
+  height: 44px;
+  color: var(--color-warning);
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: var(--space-xs);
-  margin-top: var(--space-sm);
+  place-items: center;
 }
-
-/* Tomorrow strip */
-.fav-card__tomorrow {
+.fav-card__fav:hover svg { fill: transparent; }
+.fav-card__arrow { grid-area: arrow; color: var(--color-text-muted); }
+.fav-card__past, .fav-card__next, .fav-card__tomorrow {
   display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-  padding: var(--space-sm) var(--space-md);
-  background: var(--color-surface-alt);
-  border-radius: var(--radius-sm);
-  font-size: 0.85rem;
-  flex-wrap: wrap;
-}
-.fav-card__tomorrow-label {
-  font-weight: 700;
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--color-text-muted);
-  min-width: 65px;
-}
-.fav-card__tomorrow-weather {
-  flex: 1;
-  min-width: 110px;
-  display: flex;
+  flex-direction: column;
+  text-align: center;
   align-items: center;
   gap: 4px;
 }
-.fav-card__tomorrow-temps {
-  font-weight: 600;
-  white-space: nowrap;
+.fav-card__past { grid-area: past; color: var(--color-text-muted); }
+.fav-card__next { grid-area: next; color: var(--color-accent); }
+.fav-card__past strong, .fav-card__next strong {
+  font-stretch: 94%;
+  font-size: clamp(1.25rem, 2.15vw, 1.75rem);
+  letter-spacing: -0.025em;
 }
-
-/* Snow summary grid */
-.fav-card__snow-grid {
+.fav-card__next strong { font-weight: 780; }
+.fav-card__label { font-size: 0.8125rem; font-weight: 540; }
+.fav-card__tomorrow { grid-area: tomorrow; }
+.fav-card__tomorrow-weather {
   display: flex;
-  justify-content: center;
-  gap: var(--space-lg, 2rem);
-  margin-top: var(--space-xs);
-}
-.fav-card__snow-stat {
-  display: flex;
-  flex-direction: column;
   align-items: center;
-  padding: var(--space-xs) 0;
-}
-.fav-card__snow-label {
-  font-size: 0.65rem;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  gap: 6px;
+  font-size: 0.875rem;
   color: var(--color-text-muted);
+  line-height: 1.25;
 }
-.fav-card__snow-value {
-  font-size: 1.1rem;
-  font-weight: 800;
-  color: var(--color-accent);
-  transition: text-shadow 0.3s;
+.fav-card__tomorrow-temps { font-size: 0.9375rem; font-weight: 600; }
+.fav-card__missing,
+.fav-card__status {
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+  text-align: center;
 }
-.fav-card__snow-value:not(:empty) {
-  animation: snowPulse 3s ease-in-out infinite;
+.fav-card__status { grid-column: past / arrow; }
+.fav-card__missing, .fav-card .mini-timeline { grid-area: chart; }
+
+@media (min-width: 940px) {
+  .fav-card__label, .fav-card .mini-timeline__legend {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
 }
 
+@media (min-width: 650px) and (max-width: 939px) {
+  .fav-card__link {
+    grid-template-columns: minmax(0, 1fr) 94px 100px 1.25fr 18px;
+    grid-template-areas: "resort past next chart arrow" "resort tomorrow tomorrow chart arrow";
+    row-gap: 8px;
+    padding: 16px 0;
+  }
+  .fav-card__tomorrow {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    font-size: 0.8125rem;
+  }
+  .fav-card__tomorrow-weather { grid-column: span 2; justify-content: center; }
+  .fav-card__tomorrow-temps { grid-column: 2; grid-row: 1; }
+}
+
+@media (max-width: 649px) {
+  .fav-card__link {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.25fr) 18px;
+    grid-template-areas: "resort resort resort arrow" "past next tomorrow tomorrow" "chart chart chart chart";
+    gap: 14px 6px;
+    padding: 18px 0;
+  }
+  .fav-card__fav { left: -10px; top: 10px; transform: none; }
+  .fav-card__header { padding-left: 34px; }
+  .fav-card__name { font-size: 1.1875rem; }
+  .fav-card__region {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 10px;
+    font-size: 0.8125rem;
+    margin-top: 3px;
+  }
+  .fav-card__past, .fav-card__next, .fav-card__tomorrow {
+    gap: 0;
+    align-self: start;
+  }
+  .fav-card__past strong, .fav-card__next strong {
+    font-size: clamp(1.125rem, 5.8vw, 1.5rem);
+    line-height: 1.8;
+  }
+  .fav-card__tomorrow-weather { font-size: 0.8125rem; }
+  .fav-card__tomorrow-temps { font-size: 0.875rem; }
+  .fav-card__label { color: var(--color-text-muted); }
+  .fav-card__next .fav-card__label { color: var(--color-accent); }
+  .fav-card__status { grid-column: 1 / -1; }
+}

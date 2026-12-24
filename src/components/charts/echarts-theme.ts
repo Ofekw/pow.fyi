@@ -1,71 +1,71 @@
-/**
- * Pow.fyi ECharts Theme — Grafana-inspired dark dashboard theme
- *
- * Provides a registered ECharts theme + shared builder helpers for
- * consistent chart styling across all Pow.fyi charts.
- */
+import type {
+  BarSeriesOption,
+  DataZoomComponentOption,
+  GridComponentOption,
+  LegendComponentOption,
+  LineSeriesOption,
+  TooltipComponentOption,
+  TooltipComponentPositionCallback,
+  XAXisComponentOption,
+  YAXisComponentOption,
+} from 'echarts';
 import * as echarts from 'echarts/core';
 
-/* ── Color Tokens (match CSS custom properties) ────────────── */
+const FONT = "'Archivo Variable', sans-serif";
 
+// Canvas colors mirror the timeline and conditions tokens in styles/index.css.
 export const COLORS = {
-  bg: '#0b1120',
-  surface: '#141b2d',
-  surfaceRaised: '#1e2942',
-  surfaceAlt: '#2a3550',
-  border: '#1e3a5f',
-  text: '#f1f5f9',
-  textMuted: '#94a3b8',
-  accent: '#38bdf8',
-
-  /* chart-specific */
-  snow: '#38bdf8',
-  rain: '#818cf8',
-  tempHigh: '#f59e0b',
-  tempLow: '#60a5fa',
-  freezing: '#22d3ee',
-  cumulative: '#a78bfa',
-  wind: '#34d399',
-  gusts: '#f472b6',
-  grid: '#1e3a5f',
-  axis: '#475569',
-
-  /* UV severity */
-  uvLow: '#22c55e',
-  uvModerate: '#f59e0b',
-  uvHigh: '#f97316',
-  uvVeryHigh: '#ef4444',
-  uvExtreme: '#7c3aed',
+  surface: '#1c2135',
+  surfaceRaised: '#22293f',
+  border: '#39415b',
+  text: '#f7f8ff',
+  textMuted: '#bac3dc',
+  axis: '#707c9d',
+  snow: '#9eddf7',
+  morning: '#ffd183',
+  night: '#b398ff',
+  rain: '#63d4ba',
+  tempHigh: '#ff997b',
+  tempLow: '#86a5ff',
+  feels: '#ffd183',
+  freezing: '#8cdbef',
+  cumulative: '#c8a8ff',
+  wind: '#76e6a2',
+  gusts: '#ff98ce',
+  uvLow: '#77dba1',
+  uvModerate: '#ffdc72',
+  uvHigh: '#ff9d51',
+  uvVeryHigh: '#ff6e81',
+  uvExtreme: '#c598ff',
 } as const;
 
-/* ── Shared Tooltip Style ──────────────────────────────────── */
-
-export const TOOLTIP_STYLE = {
+const TOOLTIP_STYLE: TooltipComponentOption = {
   backgroundColor: COLORS.surfaceRaised,
-  borderColor: COLORS.border,
+  borderColor: COLORS.axis,
   borderWidth: 1,
-  borderRadius: 8,
-  textStyle: {
-    color: COLORS.text,
-    fontSize: 12,
-    fontFamily: "'DM Sans', system-ui, sans-serif",
-  },
-  extraCssText: 'box-shadow: 0 4px 16px rgba(0,0,0,0.4); backdrop-filter: blur(8px);',
-} as const;
-
-/* ── Axis Defaults ─────────────────────────────────────────── */
-
-const AXIS_LABEL = {
-  color: COLORS.textMuted,
-  fontSize: 11,
-  fontFamily: "'Space Mono', monospace",
+  borderRadius: 6,
+  padding: [8, 10],
+  textStyle: { color: COLORS.text, fontSize: 13, fontFamily: FONT },
+  confine: true,
+  transitionDuration: 0,
+  extraCssText: 'max-width:calc(100% - 8px);box-shadow:0 6px 18px rgb(0 0 0 / 30%);',
 };
 
-const AXIS_LINE = { lineStyle: { color: COLORS.axis } };
-const AXIS_TICK = { lineStyle: { color: COLORS.axis } };
-const SPLIT_LINE = { lineStyle: { color: COLORS.grid, type: 'dashed' as const } };
+// Keep the selected column clear. Near the middle of a phone chart there
+// may not be room on either side, so also move away from the touch vertically.
+const positionTooltip: TooltipComponentPositionCallback = (
+  [x, y], _params, _element, _rect, { contentSize: [w, h], viewSize: [width, height] },
+) => {
+  const gap = 12;
+  const left = x < width / 2 ? x + gap : x - w - gap;
+  const fits = left >= 0 && left + w <= width;
+  const top = fits ? y - h / 2 : y < height / 2 ? y + gap : y - h - gap;
+  return [Math.max(0, Math.min(left, width - w)), Math.max(0, Math.min(top, height - h))];
+};
 
-/* ── Register Pow.fyi Theme ──────────────────────────────────────── */
+const AXIS_LABEL = { color: COLORS.textMuted, fontSize: 12, fontFamily: FONT, hideOverlap: true };
+const AXIS_LINE = { lineStyle: { color: COLORS.axis } };
+const SPLIT_LINE = { lineStyle: { color: COLORS.border, type: 'dashed' as const } };
 
 echarts.registerTheme('pow', {
   color: [
@@ -79,135 +79,85 @@ echarts.registerTheme('pow', {
     COLORS.gusts,
   ],
   backgroundColor: 'transparent',
-  textStyle: {
-    fontFamily: "'DM Sans', system-ui, sans-serif",
-    color: COLORS.text,
-  },
-  title: {
-    textStyle: { color: COLORS.text, fontFamily: "'DM Sans', system-ui, sans-serif" },
-    subtextStyle: { color: COLORS.textMuted },
-  },
-  legend: {
-    textStyle: {
-      color: COLORS.textMuted,
-      fontSize: 11,
-      fontFamily: "'DM Sans', system-ui, sans-serif",
-    },
-    inactiveColor: '#475569',
-    pageTextStyle: { color: COLORS.textMuted },
-  },
+  textStyle: { fontFamily: FONT, color: COLORS.text },
   tooltip: TOOLTIP_STYLE,
-  categoryAxis: {
-    axisLine: AXIS_LINE,
-    axisTick: AXIS_TICK,
-    axisLabel: AXIS_LABEL,
-    splitLine: { show: false },
-  },
-  valueAxis: {
-    axisLine: { show: false },
-    axisTick: { show: false },
-    axisLabel: AXIS_LABEL,
-    splitLine: SPLIT_LINE,
-  },
-  dataZoom: [
-    {
-      type: 'inside',
-      borderColor: COLORS.border,
-    },
-    {
-      type: 'slider',
-      backgroundColor: COLORS.surface,
-      borderColor: COLORS.border,
-      fillerColor: 'rgba(56, 189, 248, 0.12)',
-      handleStyle: { color: COLORS.accent },
-      textStyle: { color: COLORS.textMuted },
-      dataBackground: {
-        lineStyle: { color: COLORS.accent, opacity: 0.3 },
-        areaStyle: { color: COLORS.accent, opacity: 0.08 },
-      },
-    },
-  ],
+  animationDuration: 350,
+  animationDurationUpdate: 200,
 });
 
-/* ── Builder Helpers ───────────────────────────────────────── */
-
-/** Standard tooltip with axis pointer crosshair */
-export function makeTooltip(
-  opts: Record<string, unknown> = {},
-): Record<string, unknown> {
+export function makeTooltip(opts: TooltipComponentOption = {}): TooltipComponentOption {
   return {
     trigger: 'axis',
+    position: positionTooltip,
     axisPointer: {
       type: 'cross',
       crossStyle: { color: COLORS.textMuted },
-      lineStyle: { color: COLORS.border, type: 'dashed' },
+      lineStyle: { color: COLORS.textMuted, type: 'dashed' },
+      label: { backgroundColor: COLORS.surfaceRaised, color: COLORS.text, fontFamily: FONT },
     },
     ...TOOLTIP_STYLE,
     ...opts,
   };
 }
 
-/** Standard legend with click-to-toggle */
+/** Wrap on narrow canvases so all series stay visible and toggleable. */
 export function makeLegend(
   data: string[],
-  opts: Record<string, unknown> = {},
-): Record<string, unknown> {
+  opts: LegendComponentOption = {},
+): LegendComponentOption {
   return {
-    type: 'scroll',
+    type: 'plain',
     data,
     bottom: 0,
     left: 'center',
-    textStyle: {
-      color: COLORS.textMuted,
-      fontSize: 11,
-      fontFamily: "'DM Sans', system-ui, sans-serif",
-    },
-    inactiveColor: '#475569',
-    itemGap: 16,
-    itemWidth: 14,
+    textStyle: { color: COLORS.textMuted, fontSize: 12, fontFamily: FONT },
+    inactiveColor: COLORS.axis,
+    itemGap: 12,
+    itemWidth: 16,
     itemHeight: 10,
-    pageTextStyle: { color: COLORS.textMuted },
-    pageIconColor: COLORS.textMuted,
-    pageIconInactiveColor: '#475569',
     ...opts,
   };
 }
 
-/** Standard grid with Grafana-like padding */
-export function makeGrid(
-  opts: Record<string, unknown> = {},
-): Record<string, unknown> {
-  return {
-    left: 48,
-    right: 48,
-    top: 16,
-    bottom: 48,
-    containLabel: false,
-    ...opts,
-  };
+export function makeGrid(opts: GridComponentOption = {}): GridComponentOption {
+  return { left: 36, right: 36, top: 32, bottom: 58, ...opts };
 }
 
-/** Category X-axis (dates/times) */
+// Compact ticks only; tooltips and zoom handles keep the full category.
 export function makeCategoryAxis(
   data: string[],
-  opts: Record<string, unknown> = {},
-): Record<string, unknown> {
+  format?: 'day' | 'hour',
+): XAXisComponentOption {
   return {
     type: 'category',
     data,
     axisLine: AXIS_LINE,
-    axisTick: { ...AXIS_TICK, alignWithLabel: true },
-    axisLabel: { ...AXIS_LABEL, rotate: 0 },
-    ...opts,
+    axisTick: { show: false },
+    axisLabel: {
+      ...AXIS_LABEL,
+      interval: format === 'day' ? 0 : 'auto',
+      lineHeight: 15,
+      margin: 9,
+      formatter: (label: string) => {
+        if (format === 'day') return label.replace(', ', '\n');
+        if (format === 'hour') return label.replace(/^\D+/, '');
+        return label;
+      },
+    },
   };
 }
 
-/** Value Y-axis */
-export function makeValueAxis(
-  opts: Record<string, unknown> = {},
-): Record<string, unknown> {
+export function makeValueAxis(opts: Extract<YAXisComponentOption, { type?: 'value' }> = {}): YAXisComponentOption {
   return {
     type: 'value',
+    nameLocation: 'end',
+    nameGap: 12,
+    nameTextStyle: {
+      color: COLORS.textMuted,
+      fontFamily: FONT,
+      fontWeight: 600,
+      align: opts.position === 'right' ? 'right' : 'left',
+    },
     axisLine: { show: false },
     axisTick: { show: false },
     axisLabel: AXIS_LABEL,
@@ -221,8 +171,8 @@ export function makeBarSeries(
   name: string,
   data: number[],
   color: string,
-  opts: Record<string, unknown> = {},
-): Record<string, unknown> {
+  opts: BarSeriesOption = {},
+): BarSeriesOption {
   return {
     name,
     type: 'bar',
@@ -232,9 +182,7 @@ export function makeBarSeries(
       borderRadius: [3, 3, 0, 0],
     },
     barMaxWidth: 28,
-    emphasis: {
-      itemStyle: { shadowBlur: 8, shadowColor: 'rgba(0,0,0,0.3)' },
-    },
+    emphasis: { focus: 'series' },
     ...opts,
   };
 }
@@ -244,8 +192,8 @@ export function makeLineSeries(
   name: string,
   data: number[],
   color: string,
-  opts: Record<string, unknown> = {},
-): Record<string, unknown> {
+  opts: LineSeriesOption = {},
+): LineSeriesOption {
   return {
     name,
     type: 'line',
@@ -255,6 +203,7 @@ export function makeLineSeries(
     symbol: 'none',
     smooth: true,
     emphasis: {
+      focus: 'series',
       lineStyle: { width: 3 },
     },
     ...opts,
@@ -266,10 +215,10 @@ export function makeDashedLineSeries(
   name: string,
   data: number[],
   color: string,
-  opts: Record<string, unknown> = {},
-): Record<string, unknown> {
+  opts: LineSeriesOption = {},
+): LineSeriesOption {
   return makeLineSeries(name, data, color, {
-    lineStyle: { color, width: 1.5, type: 'dashed' },
+    lineStyle: { color, width: 2, type: 'dashed' },
     ...opts,
   });
 }
@@ -277,7 +226,7 @@ export function makeDashedLineSeries(
 /** Standard dataZoom for slider + inside zoom */
 export function makeDataZoom(
   axisIndex: number | number[] = 0,
-): Record<string, unknown>[] {
+): DataZoomComponentOption[] {
   return [
     {
       type: 'inside',
@@ -287,20 +236,20 @@ export function makeDataZoom(
     {
       type: 'slider',
       xAxisIndex: axisIndex,
-      height: 20,
+      height: 24,
       bottom: 4,
       backgroundColor: COLORS.surface,
       borderColor: COLORS.border,
-      fillerColor: 'rgba(56, 189, 248, 0.12)',
-      handleStyle: { color: COLORS.accent, borderColor: COLORS.accent },
-      textStyle: { color: COLORS.textMuted, fontSize: 10 },
+      fillerColor: 'rgba(158, 221, 247, 0.12)',
+      handleStyle: { color: COLORS.snow, borderColor: COLORS.snow },
+      textStyle: { color: COLORS.textMuted, fontSize: 12, fontFamily: FONT },
       dataBackground: {
-        lineStyle: { color: COLORS.accent, opacity: 0.3 },
-        areaStyle: { color: COLORS.accent, opacity: 0.08 },
+        lineStyle: { color: COLORS.snow, opacity: 0.3 },
+        areaStyle: { color: COLORS.snow, opacity: 0.08 },
       },
       selectedDataBackground: {
-        lineStyle: { color: COLORS.accent },
-        areaStyle: { color: COLORS.accent, opacity: 0.15 },
+        lineStyle: { color: COLORS.snow },
+        areaStyle: { color: COLORS.snow, opacity: 0.15 },
       },
     },
   ];

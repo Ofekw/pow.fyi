@@ -4,12 +4,14 @@ Free & open-source ski resort snow forecasts — an alternative to OpenSnow / Sn
 
 **Live features (MVP):**
 
-- Browse 30+ curated North American ski resorts
+- Browse 128 curated North American ski resorts
+- Compare locally saved favorites using mid-mountain snow totals and timelines on a shared scale
 - 7-day forecast with snow / rain / high / low / feels-like / UV / freezing altitude
 - Toggle between **Base**, **Mid**, and **Top** elevation forecasts
-- Hourly detail charts (72 h)
-- Historical snowfall aggregated by month (last 3 seasons)
-- Favorite resorts (saved locally on your device)
+- See current modeled weather and daylight over a distinct illustration of each resort, even while planning a future day
+- Keep the selected day's snow, snowfall timing and temperatures in view while exploring the hourly charts
+- Switch between calendar day and ski day snowfall windows
+- Review the past 14 days of mid-mountain snowfall
 - Installable PWA — works offline (app shell) and on mobile home screens
 
 ## Tech Stack
@@ -22,7 +24,7 @@ Free & open-source ski resort snow forecasts — an alternative to OpenSnow / Sn
 | Weather data | [Open-Meteo](https://open-meteo.com/) multi-model + [NWS Weather.gov](https://www.weather.gov/documentation/services-web-api) (US) |
 | PWA | vite-plugin-pwa + Workbox |
 | State | React hooks + localStorage |
-| Styling | Vanilla CSS (dark theme, responsive) |
+| Styling | Vanilla CSS ([Alpenglow design system](DESIGN.md), responsive) |
 
 ## Getting Started
 
@@ -42,6 +44,12 @@ bun run build
 # Preview production build
 bun run preview
 ```
+
+## Mountain artwork
+
+Each resort has its own illustrated skyline. Some show the ski face, others a landmark skiers see from the slopes: Mount Rainier at Crystal Mountain, Mount Shuksan at Mt. Baker, and the two sides of Fitzsimmons Creek at Whistler Blackcomb. These are winter illustrations, not webcams or snow-cover measurements.
+
+To add or reframe a view, edit `scripts/resort-views.ts` and run `bun run draw:resorts`. The script samples public elevation tiles, projects the terrain, exaggerates relief for small screens and traces the shaded faces as SVG paths. Commit the resulting `src/resources/images/resort-ridges.svg`. Tiles are cached in `node_modules/.cache/pow-terrain` for repeat runs. Neither the app nor its normal build requests terrain tiles. Illustration coordinates do not affect weather requests.
 
 ## How Snowfall is Calculated
 
@@ -69,6 +77,8 @@ US snowfall forecasts are cross-referenced with the **[National Weather Service 
 
 Resort metadata is curated from public sources (elevations, coordinates, facility counts).
 
+Mountain illustrations use [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) ([source credits](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)). United States 3DEP and global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey. Canadian terrain contains information licensed under the [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada). ArcticDEM terrain data DEMs were created from DigitalGlobe, Inc., imagery and funded under National Science Foundation awards 1043681, 1559691, and 1542736.
+
 ## Roadmap
 
 - [x] Multi-model forecast averaging (GFS, ECMWF, HRRR/GEM)
@@ -80,7 +90,7 @@ Resort metadata is curated from public sources (elevations, coordinates, facilit
 - [x] Snow alerts (Android PWA)
 - [ ] More resorts (global coverage)
 - [ ] Map-based resort browser (MapLibre GL)
-- [ ] Snow report / current conditions
+- [ ] Snow reports from resort staff
 - [ ] Webcam links
 - [ ] Backend for accounts, cross-device favorites, alerts
 - [ ] Trail map overlays

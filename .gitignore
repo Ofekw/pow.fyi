@@ -4,6 +4,7 @@ dist/
 .env
 .env.*
 screenshots/
+.impeccable/hook.cache.json
 *.tsbuildinfo
 package-lock.json
 bun.lockb
