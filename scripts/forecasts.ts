@@ -29,25 +29,36 @@ export interface StaticForecast {
 }
 
 /** Check raw values at the same timestamps used by averaging, before gaps become zeros. */
-function hasCoverage<K extends string>(
+function validatedTimes<K extends string>(
   models: Array<{ time: string[] } & Record<K, number[]>>,
   fields: K[],
-): boolean {
+): string[] {
   const { times, modelTimeIndex } = indexModelTimes(models);
-  return times.length > 0 && times.every((time) =>
+  const complete = times.length > 0 && times.every((time) =>
     fields.every((key) => models.some((model, m) => {
       const i = modelTimeIndex[m]!.get(time);
       return i !== undefined && Number.isFinite(model[key][i]);
     })),
   );
+  if (!complete) throw new Error('Forecast is incomplete');
+  return times;
 }
 
-function isComplete(models: OMForecastResponse[]): boolean {
-  return hasCoverage(models.map((m) => m.hourly), [
+function validateForecast(models: OMForecastResponse[]): void {
+  const hours = new Set(validatedTimes(models.map((m) => m.hourly), [
     'temperature_2m', 'precipitation', 'freezing_level_height', 'relative_humidity_2m', 'wind_speed_10m',
-  ]) && hasCoverage(models.map((m) => m.daily), [
+  ]));
+  const days = validatedTimes(models.map((m) => m.daily), [
     'temperature_2m_min', 'temperature_2m_max', 'wind_speed_10m_max', 'weather_code',
   ]);
+
+  // A timestamp omitted by every model is invisible to the union above.
+  for (const day of days) {
+    for (let hour = 0; hour < 24; hour++) {
+      const time = `${day}T${String(hour).padStart(2, '0')}:00`;
+      if (!hours.has(time)) throw new Error(`Forecast is incomplete: missing ${time}`);
+    }
+  }
 }
 
 /** Guards the build against a live record written by an older version of this script. */
@@ -80,7 +91,7 @@ export async function fetchStaticForecast(
     // Give up on a failing model quickly, so the others can still be used
     { maxRetries: 2, timeoutMs: modelTimeoutMs, beforeRequest, onModelData: (data) => models.push(data) },
   );
-  if (!isComplete(models)) throw new Error('Forecast is incomplete');
+  validateForecast(models);
   const round = (value: number) => Math.round(value * 10) / 10;
   return {
     fetchedAt: new Date().toISOString(),

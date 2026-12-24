@@ -151,6 +151,22 @@ describe('static forecasts', () => {
     expect((await forecastFrom(first, shifted)).days).toHaveLength(7);
   });
 
+  it('rejects a daily date when all models omit its hourly rows', async () => {
+    const gap = structuredClone(raw);
+    for (const values of Object.values(gap.hourly)) values.splice(96, 24);
+    await expect(forecastFrom(gap)).rejects.toThrow('incomplete');
+  });
+
+  it('requires every local hour but accepts complementary model coverage', async () => {
+    const first = structuredClone(raw);
+    for (const values of Object.values(first.hourly)) values.splice(100, 1);
+    await expect(forecastFrom(first)).rejects.toThrow('incomplete');
+
+    const second = structuredClone(raw);
+    for (const values of Object.values(second.hourly)) values.splice(101, 1);
+    expect((await forecastFrom(first, second)).days).toEqual((await forecastFrom(raw)).days);
+  });
+
   for (const key of ['relative_humidity_2m', 'wind_speed_10m'] as const) {
     it(`requires at least one measurement of ${key} for each hour`, async () => {
       const gap = structuredClone(raw);
