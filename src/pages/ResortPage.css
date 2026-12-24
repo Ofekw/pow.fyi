@@ -1,580 +1,255 @@
 .resort-page__empty {
   text-align: center;
-  padding: var(--space-2xl) 0;
+  padding: var(--space-2xl) var(--gutter);
 }
+.resort-page__empty h2 { margin-bottom: 12px; }
 
 .resort-page__header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: var(--space-md);
-  animation: fadeInUp 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+  position: relative;
+  isolation: isolate;
+  padding-block: 6px 32px;
 }
-
-.resort-page__header-left {
-  flex: 1;
-  min-width: 0;
-}
-
-.resort-page__header-right {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 4px;
-  flex-shrink: 0;
-  padding-top: 1.4rem; /* align with the h1 baseline (below back link) */
-}
-
-.resort-page__title-row {
+.resort-page__navigation,
+.resort-page__title-row,
+.resort-page__refresh,
+.resort-page__section-header,
+.resort-page__toggle-row,
+.hourly-snow-chart__header {
   display: flex;
   align-items: center;
-  gap: var(--space-sm);
+  gap: 10px;
 }
-
-.resort-page__back {
-  font-size: 0.85rem;
+.resort-page__navigation {
+  flex-wrap: wrap;
+  font-size: 0.875rem;
   color: var(--color-text-muted);
-  display: inline-block;
-  margin-bottom: var(--space-xs);
-  transition: color 0.15s;
+  white-space: nowrap;
+  margin-bottom: 10px;
 }
-.resort-page__back:hover {
-  color: var(--color-accent);
+.resort-page__back {
+  display: inline-flex;
+  align-items: center;
+  color: var(--color-text-muted);
+  margin-right: auto;
+  min-height: 40px;
 }
-
+.resort-page__refresh {
+  min-height: 40px;
+  color: var(--color-text);
+  font-weight: 620;
+  gap: 6px;
+}
+.resort-page__refresh:hover:enabled { color: var(--color-accent); }
+.resort-page__title-row { max-width: 60%; }
 .resort-page__name {
-  font-size: 1.8rem;
-  font-weight: 800;
-  letter-spacing: -0.01em;
+  font-size: clamp(2rem, 3.5vw, 3rem);
+  overflow-wrap: anywhere;
 }
-
+.resort-page__fav {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  color: var(--color-text-muted);
+}
+.resort-page__fav:is(:hover, .active) { color: var(--color-warning); }
 .resort-page__region {
   color: var(--color-text-muted);
-  font-size: 0.9rem;
-  margin-top: 2px;
+  font-size: 0.9375rem;
+  margin-top: 8px;
 }
+.resort-page__region a { white-space: nowrap; }
 
-.resort-page__fav {
-  font-size: 1.5rem;
-  color: var(--color-text-muted);
-  transition: color 0.2s, transform 0.2s;
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  line-height: 1;
-}
-.resort-page__fav:hover {
-  transform: scale(1.2);
-}
-.resort-page__fav.active {
-  color: var(--color-warning);
-  animation: pulseGlow 2s ease-in-out infinite;
-}
-
-/* Stats row */
-.resort-page__stats {
-  display: flex;
+.resort-page__timeline { margin-top: 20px; }
+.resort-page__section,
+.resort-page__toggle-row { margin-top: 36px; }
+.resort-page__section-header,
+.resort-page__toggle-row,
+.hourly-snow-chart__header {
   flex-wrap: wrap;
-  gap: var(--space-sm) var(--space-lg);
-  margin-top: var(--space-lg);
-  padding: var(--space-md);
-  background: var(--color-surface);
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--color-border);
-}
-
-.stat {
-  display: flex;
-  flex-direction: column;
-  min-width: 70px;
-  transition: background 0.15s;
-  padding: var(--space-xs);
-  border-radius: var(--radius-sm);
-}
-.stat:hover {
-  background: var(--color-surface-alt);
-}
-.stat__label {
-  font-size: 0.7rem;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--color-text-muted);
-}
-.stat__value {
-  font-family: var(--font-mono);
-  font-size: 1.05rem;
-  font-weight: 700;
-}
-
-/* Toggle row */
-.resort-page__toggle-row {
-  display: flex;
-  align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--space-md);
-  margin-top: var(--space-lg);
   margin-bottom: var(--space-md);
 }
-
-.resort-page__attribution-control {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-xs);
+.resort-page__toggle-row,
+.daily-cards,
+.resort-page__section,
+.resort-page__timeline {
+  scroll-margin-top: 110px;
 }
-
-.resort-page__attribution-header {
-  display: flex;
-  align-items: center;
-  gap: var(--space-xs);
-}
-
-.resort-page__attribution-label {
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--color-text-muted);
-}
-
-.resort-page__attribution-info {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.5rem;
-  height: 1.5rem;
-  border-radius: 999px;
-  border: 1px solid var(--color-surface-alt);
-  background: var(--color-surface);
-  color: var(--color-text-muted);
-  transition: background 0.15s, color 0.15s, border-color 0.15s;
-}
-
-.resort-page__attribution-info-wrap {
-  position: relative;
-}
-
-.resort-page__attribution-info:hover {
-  background: var(--color-surface-alt);
-  color: var(--color-text);
-  border-color: var(--color-border);
-}
-
-.resort-page__attribution-info[aria-expanded="true"] {
-  background: var(--color-surface-alt);
-  color: var(--color-text);
-  border-color: var(--color-border);
-}
-
-.resort-page__attribution-popover {
-  position: absolute;
-  top: calc(100% + 8px);
-  left: 0;
-  z-index: var(--z-popover);
-  width: min(320px, calc(100vw - 32px));
-  padding: var(--space-md);
-  border: 1px solid var(--color-surface-alt);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
-  color: var(--color-text);
-}
-
-.resort-page__attribution-popover:focus-visible {
-  outline: 2px solid rgba(56, 189, 248, 0.65);
-  outline-offset: 2px;
-}
-
-.resort-page__attribution-popover-section + .resort-page__attribution-popover-section {
-  margin-top: var(--space-md);
-  padding-top: var(--space-md);
-  border-top: 1px solid var(--color-surface-alt);
-}
-
-.resort-page__attribution-popover-section h3 {
-  margin: 0 0 var(--space-xs);
-  font-size: 0.9rem;
-  color: var(--color-accent);
-}
-
-.resort-page__attribution-popover-section ul {
-  margin: 0;
-  padding-left: 1rem;
-}
-
-.resort-page__attribution-popover-section li {
-  margin: 0 0 0.25rem;
-  line-height: 1.45;
-  color: var(--color-text-muted);
-}
-
-.resort-page__attribution-toggle {
-  display: inline-flex;
-  background: var(--color-surface);
-  border-radius: var(--radius-md);
-  overflow: hidden;
-  border: 1px solid var(--color-surface-alt);
-  padding: 0;
-  margin: 0;
-}
-
-.resort-page__attribution-btn {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--space-sm) var(--space-md);
-  min-width: 116px;
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--color-text-muted);
-  cursor: pointer;
-  transition: background 0.2s, color 0.2s, box-shadow 0.2s;
-}
-
-.resort-page__attribution-btn:not(:last-child) {
-  border-right: 1px solid var(--color-surface-alt);
-}
-
-.resort-page__attribution-input {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  cursor: pointer;
-}
-
-.resort-page__attribution-input:focus-visible + span {
-  outline: 2px solid rgba(56, 189, 248, 0.65);
-  outline-offset: -2px;
-}
-
-.resort-page__attribution-btn:hover {
-  background: var(--color-surface-alt);
-}
-
-.resort-page__attribution-btn.active {
-  background: var(--color-primary);
-  color: #fff;
-  box-shadow: inset 0 0 12px rgba(56, 189, 248, 0.15);
-}
-
-.resort-page__sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-
-.resort-page__header-actions {
-  display: flex;
-  gap: var(--space-sm);
-  align-items: center;
-}
-
-.resort-page__share {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: var(--space-xs) var(--space-md);
-  background: var(--color-surface);
-  border: 1px solid var(--color-surface-alt);
-  border-radius: var(--radius-sm);
-  font-size: 0.85rem;
-  color: var(--color-text-muted);
-  transition: background 0.15s, color 0.15s, border-color 0.15s;
-}
-.resort-page__share:hover:not(:disabled) {
-  background: var(--color-surface-alt);
-  color: var(--color-text);
-}
-.resort-page__share:disabled {
-  opacity: 0.5;
-}
-.resort-page__share--copied,
-.resort-page__share--shared {
-  color: var(--color-success);
-  border-color: var(--color-success);
-}
-.resort-page__share--error {
-  color: var(--color-danger);
-  border-color: var(--color-danger);
-}
-
-.resort-page__refresh {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: var(--space-xs) var(--space-md);
-  background: var(--color-surface);
-  border: 1px solid var(--color-surface-alt);
-  border-radius: var(--radius-sm);
-  font-size: 0.85rem;
-  color: var(--color-text-muted);
-  transition: background 0.15s;
-}
-.resort-page__refresh:hover:not(:disabled) {
-  background: var(--color-surface-alt);
-  color: var(--color-text);
-}
-.resort-page__refresh:disabled {
-  opacity: 0.5;
-}
-
-.resort-page__last-refreshed {
-  font-size: 0.7rem;
-  color: var(--color-text-muted);
-  white-space: nowrap;
-  opacity: 0.7;
-}
-
-/* ── Snowfall Section ───────────────────────────── */
-.resort-page__snow-section {
-  margin-top: var(--space-xl);
-}
-
-.resort-page__snow-section-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: var(--space-sm);
-  margin-bottom: var(--space-md);
-}
-
-.resort-page__week-total {
-  font-size: 0.85rem;
-  font-weight: 700;
-  color: var(--color-accent);
-  background: rgba(56, 189, 248, 0.1);
-  padding: 2px var(--space-sm);
-  border-radius: var(--radius-sm);
-  animation: snowPulse 3s ease-in-out infinite;
-}
-
-/* Interactive day cards */
-.daily-cards {
-  display: flex;
-  gap: var(--space-sm);
-  overflow-x: auto;
-  padding-bottom: var(--space-sm);
-}
-
-.day-card {
-  flex: 1 0 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  min-width: 80px;
-  max-width: 110px;
-  padding: var(--space-sm);
-  background: var(--color-surface);
-  border-radius: var(--radius-sm);
-  border: 2px solid transparent;
-  font-size: 0.8rem;
-  cursor: pointer;
-  transition: border-color 0.2s, background 0.2s, transform 0.15s, box-shadow 0.2s;
-  user-select: none;
-  animation: fadeInUp 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-.day-card:hover {
-  background: var(--color-surface-alt);
-  transform: translateY(-2px);
-}
-.day-card:active {
-  transform: translateY(0) scale(0.97);
-}
-.day-card--selected {
-  border-color: var(--color-accent);
-  background: rgba(56, 189, 248, 0.08);
-  box-shadow: 0 0 16px rgba(56, 189, 248, 0.2), inset 0 0 0 1px rgba(56, 189, 248, 0.1);
-}
-
-.day-card__date {
-  font-weight: 700;
-  font-size: 0.85rem;
-}
-.day-card__icon {
-  font-size: 1.4rem;
-}
-.day-card__temps {
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  color: var(--color-text-muted);
-  white-space: nowrap;
-}
-.day-card__snow {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  color: var(--color-accent);
-  min-height: 1em;
-  white-space: nowrap;
-}
-
-/* Chart block inside snow section */
-.resort-page__chart-block {
-  margin-top: var(--space-lg);
-}
-
-/* Section */
-.resort-page__section {
-  margin-top: var(--space-xl);
-}
-
-/* Section header with badge */
-.resort-page__section-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: var(--space-sm);
-  margin-bottom: var(--space-md);
-}
-
-.resort-page__section-header .section-title {
-  margin-bottom: 0;
-}
-
-.resort-page__section-badge {
-  font-size: 0.7rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--color-accent);
-  background: rgba(56, 189, 248, 0.08);
-  border: 1px solid rgba(56, 189, 248, 0.2);
-  padding: 2px var(--space-sm);
-  border-radius: var(--radius-sm);
-}
-
 .section-title {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 1.05rem;
-  font-weight: 700;
-  margin-bottom: var(--space-md);
-  padding-left: var(--space-sm);
-  border-left: 3px solid var(--color-accent);
+  font-size: clamp(1.25rem, 2vw, 1.55rem);
+  font-weight: 730;
 }
-
-.section-title__icon {
-  color: var(--color-accent);
-  flex-shrink: 0;
+.section-title span {
+  display: inline-block;
+  font-size: .77em;
+  color: var(--color-text-muted);
+  font-weight: 490;
+  letter-spacing: -0.01em;
 }
-
+.resort-page__section > .section-title { margin-bottom: 18px; }
 .section-subtitle {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 0.92rem;
-  font-weight: 600;
-  color: var(--color-text-muted);
-  margin-bottom: var(--space-sm);
+  gap: 8px;
+  margin-bottom: 12px;
+  font-size: 1.125rem;
+  font-weight: 620;
 }
+.section-subtitle svg { color: var(--color-accent); }
 
-/* Snowpack stat highlight */
-.stat--snowpack .stat__value {
-  color: var(--chart-snow);
+.daily-cards {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
 }
-
-.stat--snowpack .stat__label {
+.day-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  padding: 14px 0;
+  font-size: 0.9375rem;
+  line-height: 1.25;
+  border-radius: var(--radius-md);
+  outline-offset: -2px;
+  scroll-margin-top: 120px;
+}
+.day-card:hover { background: var(--color-surface-alt); }
+.day-card__date,
+.day-card__temps {
   display: flex;
   align-items: center;
-  gap: 3px;
+  gap: 5px;
 }
+.day-card__date { font-weight: 670; }
+.day-card__date span { color: var(--color-text-muted); font-weight: 490; }
+.day-card__icon { display: flex; padding-block: 2px; }
+.day-card__snow { color: var(--color-accent); font-weight: 760; font-size: 1.125rem; }
+.day-card__temps { font-size: 0.875rem; gap: 9px; }
+.day-card__temps span + span { color: var(--color-text-muted); }
+.day-card[aria-pressed="true"] {
+  background: var(--color-primary);
+  color: var(--color-bg);
+  outline-color: var(--color-bg);
+}
+.day-card[aria-pressed="true"] span { color: inherit; }
 
-/* Conditions 2-column grid */
 .resort-page__conditions-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-lg);
-  margin-top: var(--space-xl);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-xl);
 }
-.resort-page__section--half {
-  margin-top: 0;
+.resort-page__week-total,
+.hourly-snow-chart__total,
+.recent-snow-chart__total {
+  font-weight: 620;
+  color: var(--color-accent);
 }
-
+.hourly-snow-chart { margin-top: var(--space-lg); }
+.hourly-snow-chart__header { margin-bottom: 8px; }
+.hourly-snow-chart__header .section-subtitle { margin-bottom: 0; }
+.hourly-snow-chart__label, .recent-snow-chart__subtitle {
+  font-weight: 460;
+  color: var(--color-text-muted);
+}
+.recent-snow-chart__header { margin-bottom: var(--space-sm); }
+.base-chart { isolation: isolate; }
+.resort-page__stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: var(--space-md);
+}
+.resort-page__stats dt {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+.resort-page__stats dd { font-size: 1.125rem; font-weight: 630; }
 .resort-page__error {
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin-top: var(--space-md);
+  gap: 8px;
+  margin-block: 16px;
   color: var(--color-danger);
-  background: rgba(239, 68, 68, 0.1);
-  padding: var(--space-sm) var(--space-md);
-  border-radius: var(--radius-sm);
-  animation: fadeIn 0.3s ease both;
+  overflow-wrap: anywhere;
 }
+.resort-page__loader-skeleton { display: grid; gap: var(--space-lg); }
+.resort-page__muted { color: var(--color-text-muted); }
 
-.resort-page__loader {
-  text-align: center;
-  padding: var(--space-xl) 0;
-  color: var(--color-text-muted);
+@media (max-width: 800px) {
+  .resort-page__conditions-grid { grid-template-columns: minmax(0, 1fr); }
+  .resort-page__stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
-
-.resort-page__loader-skeleton {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  padding: var(--space-xl) 0;
-}
-
-.resort-page__muted {
-  color: var(--color-text-muted);
-  font-size: 0.9rem;
-}
-
-@media (max-width: 768px) {
-  .resort-page__conditions-grid {
-    grid-template-columns: 1fr;
-    gap: var(--space-md);
+@media (max-width: 700px) {
+  .resort-page__header { padding-block: 0 18px; }
+  .resort-page__navigation { margin-bottom: 2px; gap: 8px; font-size: 0.8125rem; }
+  .resort-page__name { font-size: clamp(1.5rem, 7.1vw, 2rem); font-stretch: 88%; }
+  .resort-page__title-row { gap: 4px; max-width: 70%; }
+  .resort-page__region { font-size: 0.8125rem; margin-top: 2px; }
+  .resort-page__header:has(.resort-page__region a + a) .sky__art {
+    bottom: 32px;
+    max-height: calc(100% - 44px);
   }
+  .resort-page__timeline { margin-top: 12px; }
+  .resort-page__section { margin-top: 28px; }
+  .resort-page__section-header, .resort-page__toggle-row { margin-bottom: 10px; }
+  .resort-page__section > .section-title { margin-bottom: 14px; }
+  .resort-page__toggle-row { margin-top: 18px; }
+  .day-card { padding-block: 10px; gap: 5px; font-size: 0.875rem; }
+  .day-card__temps { flex-direction: column; gap: 3px; font-size: 0.8125rem; }
+  .day-card__snow { font-size: 0.9375rem; }
+  .day-card__icon svg { width: 20px; height: 20px; }
+  .resort-page__stats dd, .section-subtitle { font-size: 1rem; }
 }
-
 @media (max-width: 640px) {
-  .resort-page__header {
-    flex-wrap: wrap;
+  .resort-page__toggle-row .section-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
-  .resort-page__header-right {
-    padding-top: 0;
-    flex-direction: row;
-    align-items: center;
-    gap: var(--space-sm);
-  }
-  .resort-page__name {
-    font-size: 1.3rem;
-  }
-  .resort-page__stats {
-    gap: var(--space-sm);
-  }
+  .resort-page__timeline .section-title { font-size: 1.125rem; }
+  .resort-page__timeline .resort-page__section-header { gap: 4px; }
+  .resort-page__timeline .snow-window { margin-left: auto; }
 }
-
-/* ── Share toast ──────────────────────────────────── */
-.share-toast {
-  position: fixed;
-  bottom: var(--space-lg);
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: var(--z-tooltip);
-  background: var(--color-surface-raised);
-  color: var(--color-text);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  padding: var(--space-sm) var(--space-lg);
-  font-size: 0.85rem;
-  box-shadow: var(--shadow-lg);
-  white-space: nowrap;
-  max-width: 90vw;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  pointer-events: none;
+@media (max-width: 480px) {
+  .sky-now ~ .resort-page__last-refreshed span,
+  .sky-now ~ .resort-page__refresh span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .sky-now ~ .resort-page__refresh { width: 36px; justify-content: center; }
+  .sky-now ~ .resort-page__refresh svg { width: 16px; height: 16px; }
+  .resort-page__navigation { gap: 4px; }
+  .day-card__date span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .day-card__snow { font-size: clamp(.8125rem, 3.5vw, .9375rem); font-stretch: 84%; }
+  .day-card__date, .day-card__temps { font-stretch: 94%; }
+  .day-card { border-radius: 5px; }
+  .resort-page__week-total, .hourly-snow-chart__total { font-size: .875rem; }
+}
+@media (max-width: 389px) {
+  .resort-page__timeline .section-title { font-size: 1rem; }
+}
+@media (max-width: 374px) {
+  .resort-page__navigation:has(.sky-now) { column-gap: 0; margin-inline-end: -8px; }
+}
+@media (max-width: 359px) {
+  .resort-page__navigation { font-size: 0.75rem; font-stretch: 90%; }
+  .day-card__snow { font-stretch: 75%; }
 }

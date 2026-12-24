@@ -1,11 +1,10 @@
 /**
  * MiniSnowTimeline — Compact snow bar for favorite cards.
  *
- * Shows past 7 days + today + next 7 days.
- * Today is highlighted as the next 24h bar. Future days show AM / PM /
- * Overnight sub-bars when hourly data is available.
+ * Favorites pass yesterday, today and the next three days. Future days
+ * show period sub-bars when hourly data is available.
  */
-import { useMemo } from 'react';
+import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
 import type { DailyMetrics, HourlyMetrics } from '@/types';
 import { useUnits } from '@/context/UnitsContext';
 import { useTimezone } from '@/context/TimezoneContext';
@@ -13,6 +12,23 @@ import { cmToIn } from '@/utils/weather';
 import { splitDayPeriods, splitSnowAttributionPeriods, type SnowAttributionMode } from './snowTimelinePeriods';
 import { fillMissingTimelineDates } from './timelineDates';
 import './MiniSnowTimeline.css';
+
+const ComparisonScale = createContext<{
+  maxSnow: number;
+  register: (snow: number) => () => void;
+} | null>(null);
+
+/** Only the bars currently shown should set the scale, even as favorites load or disappear. */
+export function MiniSnowTimelineGroup({ children }: { children: ReactNode }) {
+  const [peaks, setPeaks] = useState<{ snow: number }[]>([]);
+  const register = useCallback((snow: number) => {
+    const peak = { snow };
+    setPeaks(current => [...current, peak]);
+    return () => setPeaks(current => current.filter(item => item !== peak));
+  }, []);
+  const maxSnow = Math.max(0, ...peaks.map(peak => peak.snow));
+  return <ComparisonScale.Provider value={{ maxSnow, register }}>{children}</ComparisonScale.Provider>;
+}
 
 interface Props {
   /** All past days (chronological oldest→newest). Last element = yesterday. */
@@ -31,7 +47,7 @@ export function MiniSnowTimeline({ pastDays, forecastDays, forecastHourly, attri
   const isImperial = snow === 'in';
   const isSkiMode = attributionMode === 'ski';
 
-  const { pastBars, todayBar, futureBars, maxSnow } = useMemo(() => {
+  const { pastBars, todayBar, futureBars, localMax } = useMemo(() => {
     const toDisplay = (cm: number) =>
       isImperial ? +cmToIn(cm).toFixed(1) : +cm.toFixed(1);
 
@@ -48,7 +64,7 @@ export function MiniSnowTimeline({ pastDays, forecastDays, forecastHourly, attri
 
     // Compute per-day period bars — ski mode uses attribution periods, calendar uses AM/PM/Overnight
     function getPeriods(date: string) {
-      if (!forecastHourly) return null;
+      if (!forecastHourly?.length) return null;
       if (attributionMode === 'ski') {
         const skiPeriods = splitSnowAttributionPeriods(date, forecastHourly, 'ski');
         const overnightCm = skiPeriods.find((p) => p.key === 'overnight')?.snowfall ?? 0;
@@ -105,20 +121,21 @@ export function MiniSnowTimeline({ pastDays, forecastDays, forecastHourly, attri
     });
 
     // Compute max for scaling
-    const todayPeriodSnow = todayBar && forecastHourly
-      ? [todayBar.am, todayBar.pm, todayBar.overnight]
-      : (todayBar ? [todayBar.snow] : []);
     const allSnow = [
       ...pastBars.flatMap((b) => b.snow === null ? [] : [b.snow]),
-      ...todayPeriodSnow,
-      ...futureBars.flatMap((b) =>
-        b.snow === null ? [] : (forecastHourly ? [b.am, b.pm, b.overnight] : [b.snow]),
-      ),
+      ...[todayBar, ...futureBars].flatMap((bar) => {
+        if (!bar || bar.snow === null) return [];
+        const values = [bar.am, bar.pm, bar.overnight];
+        return values.some((value) => value > 0) ? values : [bar.snow];
+      }),
     ];
-    const maxSnow = Math.max(...allSnow, 0.1);
-
-    return { pastBars, todayBar, futureBars, maxSnow };
+    return { pastBars, todayBar, futureBars, localMax: Math.max(...allSnow, 0.1) };
   }, [pastDays, forecastDays, forecastHourly, isImperial, attributionMode]);
+
+  const scale = useContext(ComparisonScale);
+  const register = scale?.register;
+  useLayoutEffect(() => register?.(localMax), [register, localMax]);
+  const maxSnow = Math.max(localMax, scale?.maxSnow ?? 0);
 
   const fmtDay = (dateStr: string) =>
     fmtDate(dateStr + 'T12:00:00', { weekday: 'short' });
@@ -202,82 +219,74 @@ export function MiniSnowTimeline({ pastDays, forecastDays, forecastHourly, attri
 
   return (
     <div className="mini-timeline" role="figure" aria-label="Snow timeline showing past and upcoming snowfall">
-      {/* Past 7 days */}
-      {pastBars.map((bar) => (
-        <div
-          key={bar.date}
-          className="mini-timeline__col"
-          title={`${fmtDay(bar.date)}: ${bar.snow === null ? 'No data' : `${bar.snow}${unit}`}`}
-        >
-          <span className="mini-timeline__value">
-            {bar.snow ?? '—'}
-          </span>
-          <div className="mini-timeline__track">
-            <div
-              className="mini-timeline__bar mini-timeline__bar--past"
-              style={{ height: `${Math.max(((bar.snow ?? 0) / maxSnow) * 100, (bar.snow ?? 0) > 0 ? 4 : 0)}%` }}
-            />
-          </div>
-          <span className="mini-timeline__label">{fmtDay(bar.date)}</span>
-        </div>
-      ))}
-
-      {/* Today */}
-      {todayBar && (
-        <div
-          className="mini-timeline__col mini-timeline__col--today"
-          title={`Today: ${todayBar.snow}${unit}`}
-        >
-          <span className="mini-timeline__value mini-timeline__value--today">
-            {todayBar.snow}
-          </span>
-          {forecastHourly && (todayBar.am > 0 || todayBar.pm > 0 || todayBar.overnight > 0) ? (
-            renderPeriodBars(todayBar, true)
-          ) : (
+      <div className="mini-timeline__days">
+        {pastBars.map((bar) => (
+          <div
+            key={bar.date}
+            className="mini-timeline__col"
+            title={`${fmtDay(bar.date)}: ${bar.snow === null ? 'No data' : `${bar.snow}${unit}`}`}
+          >
+            <span className="mini-timeline__value">
+              {bar.snow ?? '—'}
+            </span>
             <div className="mini-timeline__track">
               <div
-                className="mini-timeline__bar mini-timeline__bar--today"
-                style={{ height: `${Math.max((todayBar.snow / maxSnow) * 100, todayBar.snow > 0 ? 4 : 0)}%` }}
+                className="mini-timeline__bar mini-timeline__bar--past"
+                style={{ height: `${Math.max(((bar.snow ?? 0) / maxSnow) * 100, (bar.snow ?? 0) > 0 ? 4 : 0)}%` }}
               />
             </div>
-          )}
-          <span className="mini-timeline__label mini-timeline__label--today">Today</span>
-        </div>
-      )}
+            <span className="mini-timeline__label">{fmtDay(bar.date)}</span>
+          </div>
+        ))}
 
-      {/* Next 7 days */}
-      {futureBars.map(renderFutureBar)}
-
-      {/* Legend */}
-      <div className="mini-timeline__legend" aria-label="Legend">
-        {isSkiMode ? (
-          <>
-            <span className="mini-timeline__legend-item" title="Overnight — 6 pm previous day to 8 am">
-              <span className="mini-timeline__legend-swatch mini-timeline__legend-swatch--overnight" />
-              Overnight
+        {todayBar && (
+          <div
+            className="mini-timeline__col mini-timeline__col--today"
+            title={`Today: ${todayBar.snow}${unit}`}
+          >
+            <span className="mini-timeline__value mini-timeline__value--today">
+              {todayBar.snow}
             </span>
-            <span className="mini-timeline__legend-item" title="Daytime — 8 am to 6 pm">
-              <span className="mini-timeline__legend-swatch mini-timeline__legend-swatch--pm" />
-              Daytime
-            </span>
-          </>
-        ) : (
-          <>
-            <span className="mini-timeline__legend-item" title="AM — 6 am to 12 pm">
-              <span className="mini-timeline__legend-swatch mini-timeline__legend-swatch--am" />
-              AM
-            </span>
-            <span className="mini-timeline__legend-item" title="PM — 12 pm to 6 pm">
-              <span className="mini-timeline__legend-swatch mini-timeline__legend-swatch--pm" />
-              PM
-            </span>
-            <span className="mini-timeline__legend-item" title="Night — 6 pm to 6 am">
-              <span className="mini-timeline__legend-swatch mini-timeline__legend-swatch--overnight" />
-              Night
-            </span>
-          </>
+            {forecastHourly && (todayBar.am > 0 || todayBar.pm > 0 || todayBar.overnight > 0) ? (
+              renderPeriodBars(todayBar, true)
+            ) : (
+              <div className="mini-timeline__track">
+                <div
+                  className="mini-timeline__bar mini-timeline__bar--today"
+                  style={{ height: `${Math.max((todayBar.snow / maxSnow) * 100, todayBar.snow > 0 ? 4 : 0)}%` }}
+                />
+              </div>
+            )}
+            <span className="mini-timeline__label mini-timeline__label--today">Today</span>
+          </div>
         )}
+
+        {futureBars.map(renderFutureBar)}
       </div>
+      <MiniSnowLegend attributionMode={attributionMode} />
+    </div>
+  );
+}
+
+export function MiniSnowLegend({ attributionMode }: { attributionMode: SnowAttributionMode }) {
+  const periods = attributionMode === 'ski'
+    ? [
+        { label: 'Overnight', color: 'overnight', range: '6 pm previous day to 8 am' },
+        { label: 'Daytime', color: 'pm', range: '8 am to 6 pm' },
+      ]
+    : [
+        { label: 'AM', color: 'am', range: '6 am to 12 pm' },
+        { label: 'PM', color: 'pm', range: '12 pm to 6 pm' },
+        { label: 'Night', color: 'overnight', range: '6 pm to 6 am' },
+      ];
+  return (
+    <div className="mini-timeline__legend" aria-label="Legend">
+      {periods.map(({ label, color, range }) => (
+        <span className="mini-timeline__legend-item" key={label} title={`${label} — ${range}`}>
+          <span className={`mini-timeline__legend-swatch mini-timeline__legend-swatch--${color}`} />
+          {label}
+        </span>
+      ))}
     </div>
   );
 }

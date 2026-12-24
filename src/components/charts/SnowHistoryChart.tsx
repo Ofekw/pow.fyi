@@ -49,9 +49,9 @@ export function SnowHistoryChart({ days }: Props) {
     return {
       tooltip: makeTooltip(),
       legend: makeLegend([`Snowfall (${precipLabel})`, `Avg Depth (${precipLabel})`], { bottom: 0 }),
-      grid: makeGrid({ bottom: 48 }),
+      grid: makeGrid({ right: 16 }),
       xAxis: [makeCategoryAxis(months)],
-      yAxis: [makeValueAxis({ name: precipLabel, nameLocation: 'middle', nameGap: 36 })],
+      yAxis: [makeValueAxis({ name: precipLabel })],
       series: [
         makeBarSeries(`Snowfall (${precipLabel})`, snowfallData, COLORS.snow),
         makeBarSeries(`Avg Depth (${precipLabel})`, avgDepthData, COLORS.cumulative),

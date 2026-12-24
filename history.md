@@ -1128,3 +1128,47 @@ Agents fetching HTML without running React previously received an empty shell. S
 ### Key files affected
 - `scripts/build-catalog.ts`, `package.json`, `index.html` — generate browseable content after the PWA build
 - `public/robots.txt`, `public/llms.txt`, `public/staticwebapp.config.json` — advertise the sitemap, explain data limits and exclude XML from SPA fallback
+
+## Alpenglow forecast and favorites redesign
+
+### What changed
+Favorites now line up mid-mountain snow totals and use one scale for their mini timelines. On resort pages, a peach highlight follows the chosen day and a sticky summary keeps snow, timing, elevation and temperatures visible. The interactive graphs retain their overview-to-detail order, with clearer units, legends and phone tooltips. Resort facts follow the forecast.
+
+### Why
+Skiers can compare mountains and pick a day quickly on a phone, then explore the same forecast in depth on a desktop without losing their selection.
+
+### Key files affected
+- `HomePage`, `FavoriteCard`, `MiniSnowTimeline` and `SearchDropdown` — resort search and responsive comparisons
+- `ResortPage`, `DayReading`, `SnowWindowToggle`, `SnowTimeline` and `src/components/charts` — selection, time windows and chart readability
+- `TimezoneContext` — display local forecast hours without applying a second timezone conversion
+- `Layout`, `src/styles/index.css`, `alpenglow.svg` and `vite.config.ts` — illustrated ridge, bundled Archivo type and offline assets
+
+### Follow-up notes
+- `DESIGN.md` records the visual system. `bun run screenshots` uses synthetic weather and saved favorites, not live conditions.
+
+## Current weather over the resort ridge
+
+### What changed
+The resort illustration shows daylight, clouds, fog, snow, rain, mixed precipitation or storms for the selected elevation. A pause control and a still version for reduced motion keep the forecast readable. The finder keeps its dawn illustration.
+
+### Why
+Skiers can see what the models indicate right now without confusing a snowy day total with active snowfall.
+
+### Key files affected
+- `openmeteo.ts`, `modelAverage.ts`, `types.ts` and `resortSky.ts` request current conditions with the existing forecast and use the matching local forecast hour if the current reading is unavailable or out of date.
+- `ResortPage`, `ResortSky` and `alpenglow.svg` share the peaks and lift across the different skies. These are model estimates, not on-site observations.
+
+## Individual resort skylines
+
+### What changed
+All 128 resorts now have distinct terrain-based illustrations beneath the existing weather animation. The finder keeps its dawn scene, and the illustrations load independently of the forecast.
+
+### Why
+Skiers can recognize a familiar place by its skyline, from the two peaks and gondolas at Whistler Blackcomb to the views of Rainier at Crystal and Shuksan at Mt. Baker.
+
+### Key files affected
+- `scripts/resort-views.ts` and `scripts/draw-resorts.ts` frame, shade and trace terrain into `resort-ridges.svg` without changing forecast locations.
+- `ResortPage`, `ResortSky` and `alpenglow.svg` layer the selected ridge, lift and trees with day, night and precipitation. `Layout` includes terrain credits.
+
+### Follow-up notes
+- Add a view and run `bun run draw:resorts` when adding a resort. The normal build uses the checked-in SVG and needs no terrain service.

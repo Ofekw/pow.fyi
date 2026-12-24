@@ -1,8 +1,7 @@
 /**
  * SnowTimeline — At-a-glance past + future snowfall bar.
  *
- * Compact snow summary: shows past 7 days + upcoming 7 days
- * as a compact horizontal bar chart with a vertical "today" divider.
+ * Shows the past and upcoming weeks with today and the selected day marked.
  * Forecast days can be broken into attribution-period sub-bars
  * (calendar day or ski day) for more granular visibility into
  * when snowfall is expected.
@@ -29,6 +28,7 @@ interface Props {
   /** Hourly forecast data — used to split forecast days into the active attribution periods */
   forecastHourly?: HourlyMetrics[];
   attributionMode?: SnowAttributionMode;
+  selectedDate?: string;
 }
 
 export function SnowTimeline({
@@ -36,6 +36,7 @@ export function SnowTimeline({
   forecastDays,
   forecastHourly,
   attributionMode = 'calendar',
+  selectedDate,
 }: Props) {
   const { snow } = useUnits();
   const { fmtDate } = useTimezone();
@@ -88,19 +89,14 @@ export function SnowTimeline({
         : buildForecastBar(d.date, d.snowfallSum),
     );
 
-    // For the max calculation, consider individual period values so bars scale correctly
-    let todayPeriodSnow: number[] = [];
-    if (todayBar) {
-      todayPeriodSnow = forecastHourly
-        ? todayBar.periods.map((period) => period.snow)
-        : [todayBar.snow];
-    }
+    // Scale the actual bars, including daily fallbacks when no split is available.
     const allSnow = [
       ...pastBars.flatMap((b) => b.snow === null ? [] : [b.snow]),
-      ...todayPeriodSnow,
-      ...futureBars.flatMap((b) => b.snow === null ? [] : (
-        forecastHourly ? b.periods.map((period) => period.snow) : [b.snow]
-      )),
+      ...[todayBar, ...futureBars].flatMap((bar) => {
+        if (!bar || bar.snow === null) return [];
+        const values = bar.periods.map((period) => period.snow);
+        return values.some((value) => value > 0) ? values : [bar.snow];
+      }),
     ];
     const maxSnow = Math.max(...allSnow, 0.1); // avoid 0 max
 
@@ -120,23 +116,12 @@ export function SnowTimeline({
 
   return (
     <div className="snow-timeline" role="figure" aria-label="Snow timeline showing past and upcoming snowfall">
-      {/* Header */}
-      <div className="snow-timeline__header">
-        <div className="snow-timeline__totals">
-          <span className="snow-timeline__total snow-timeline__total--past">
-            <span className="snow-timeline__total-label">Past 7d</span>
-            <span className="snow-timeline__total-value">{fmtSnow(pastTotal, snow)}</span>
-          </span>
-          <span className="snow-timeline__total snow-timeline__total--future">
-            <span className="snow-timeline__total-label">Next 7d</span>
-            <span className="snow-timeline__total-value">{fmtSnow(futureTotal, snow)}</span>
-          </span>
+      <div className="snow-timeline__past">
+        <div className="snow-timeline__total snow-timeline__total--past">
+          <span className="snow-timeline__total-label">Past 7d</span>
+          <span className="snow-timeline__total-value">{pastBars.length ? fmtSnow(pastTotal, snow) : '—'}</span>
+          <span>Mid-mountain</span>
         </div>
-      </div>
-
-      {/* Bar chart area */}
-      <div className="snow-timeline__chart">
-        {/* Past bars */}
         <div className="snow-timeline__section snow-timeline__section--past">
           {pastBars.map((bar) => {
             const pct = bar.snow === null ? 0 : (bar.snow / maxSnow) * 100;
@@ -160,82 +145,89 @@ export function SnowTimeline({
             );
           })}
         </div>
+      </div>
 
-        {/* Today bar — split into the active attribution periods when hourly data is available */}
-        <div className="snow-timeline__today" aria-label="Today">
-          <span className="snow-timeline__bar-value snow-timeline__bar-value--today">
-            {todayBar ? todayBar.snow : ''}
-          </span>
-          {todayBar ? (
-            forecastHourly && todayBar.periods.some((period) => period.snow > 0) ? (
-              <div className="snow-timeline__bar-track snow-timeline__bar-track--periods snow-timeline__bar-track--today">
-                {todayBar.periods.map((period) => (
+      <div className="snow-timeline__forecast">
+        <div className="snow-timeline__total snow-timeline__total--future">
+          <span className="snow-timeline__total-label">Next 7d</span>
+          <span className="snow-timeline__total-value">{todayBar ? fmtSnow(futureTotal, snow) : '—'}</span>
+        </div>
+        <div className="snow-timeline__days">
+          <div className="snow-timeline__today" aria-label="Today" data-selected={!!todayBar && todayBar.date === selectedDate}>
+            <span className="snow-timeline__bar-value snow-timeline__bar-value--today">
+              {todayBar ? todayBar.snow : ''}
+            </span>
+            {todayBar ? (
+              forecastHourly && todayBar.periods.some((period) => period.snow > 0) ? (
+                <div className="snow-timeline__bar-track snow-timeline__bar-track--periods snow-timeline__bar-track--today">
+                  {todayBar.periods.map((period) => (
+                    <div
+                      key={period.key}
+                      className={`snow-timeline__bar snow-timeline__bar--${period.colorClass}`}
+                      style={{ height: `${Math.max((period.snow / maxSnow) * 100, period.snow > 0 ? 4 : 0)}%` }}
+                      title={`${period.label} snow: ${period.snow}${unit}`}
+                    />
+                  ))}
+                </div>
+              ) : (
+                <div className="snow-timeline__bar-track">
                   <div
-                    key={period.key}
-                    className={`snow-timeline__bar snow-timeline__bar--${period.colorClass}`}
-                    style={{ height: `${Math.max((period.snow / maxSnow) * 100, period.snow > 0 ? 4 : 0)}%` }}
-                    title={`${period.label} snow: ${period.snow}${unit}`}
+                    className="snow-timeline__bar snow-timeline__bar--today"
+                    style={{
+                      height: `${Math.max((todayBar.snow / maxSnow) * 100, todayBar.snow > 0 ? 4 : 0)}%`,
+                    }}
                   />
-                ))}
-              </div>
+                </div>
+              )
             ) : (
               <div className="snow-timeline__bar-track">
-                <div
-                  className="snow-timeline__bar snow-timeline__bar--today"
-                  style={{
-                    height: `${Math.max((todayBar.snow / maxSnow) * 100, todayBar.snow > 0 ? 4 : 0)}%`,
-                  }}
-                />
+                <div className="snow-timeline__divider-line" />
               </div>
-            )
-          ) : (
-            <div className="snow-timeline__bar-track">
-              <div className="snow-timeline__divider-line" />
-            </div>
-          )}
-          <span className="snow-timeline__divider-label">Today</span>
-        </div>
+            )}
+            <span className="snow-timeline__divider-label">Today</span>
+          </div>
 
-        {/* Future bars — split into the active attribution period sub-bars */}
-        <div className="snow-timeline__section snow-timeline__section--future">
-          {futureBars.map((bar) => {
-            const hasPeriods = bar.snow !== null
-              && forecastHourly
-              && bar.periods.some((period) => period.snow > 0);
-            return (
-              <div
-                key={bar.date}
-                className="snow-timeline__bar-col"
-                title={`${fmtFull(bar.date)}: ${bar.snow === null ? 'No data' : `${bar.snow}${unit}`}`}
-              >
-                <span className="snow-timeline__bar-value">
-                  {bar.snow ?? '—'}
-                </span>
-                {hasPeriods ? (
-                  <div className="snow-timeline__bar-track snow-timeline__bar-track--periods">
-                    {bar.periods.map((period) => (
+          <div className="snow-timeline__section snow-timeline__section--future">
+            {futureBars.map((bar) => {
+              const hasPeriods = bar.snow !== null
+                && forecastHourly
+                && bar.periods.some((period) => period.snow > 0);
+              return (
+                <div
+                  key={bar.date}
+                  className="snow-timeline__bar-col"
+                  data-selected={bar.date === selectedDate}
+                  title={`${fmtFull(bar.date)}: ${bar.snow === null ? 'No data' : `${bar.snow}${unit}`}`}
+                >
+                  <span className="snow-timeline__bar-value">
+                    {bar.snow ?? '—'}
+                  </span>
+                  {hasPeriods ? (
+                    <div className="snow-timeline__bar-track snow-timeline__bar-track--periods">
+                      {bar.periods.map((period) => (
+                        <div
+                          key={period.key}
+                          className={`snow-timeline__bar snow-timeline__bar--${period.colorClass}`}
+                          style={{ height: `${Math.max((period.snow / maxSnow) * 100, period.snow > 0 ? 4 : 0)}%` }}
+                          title={`${period.label} snow: ${period.snow}${unit}`}
+                        />
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="snow-timeline__bar-track">
                       <div
-                        key={period.key}
-                        className={`snow-timeline__bar snow-timeline__bar--${period.colorClass}`}
-                        style={{ height: `${Math.max((period.snow / maxSnow) * 100, period.snow > 0 ? 4 : 0)}%` }}
-                        title={`${period.label} snow: ${period.snow}${unit}`}
+                        className="snow-timeline__bar snow-timeline__bar--future"
+                        style={{
+                          height: `${Math.max(((bar.snow ?? 0) / maxSnow) * 100, (bar.snow ?? 0) > 0 ? 4 : 0)}%`,
+                        }}
                       />
-                    ))}
-                  </div>
-                ) : (
-                  <div className="snow-timeline__bar-track">
-                    <div
-                      className="snow-timeline__bar snow-timeline__bar--future"
-                      style={{
-                        height: `${Math.max(((bar.snow ?? 0) / maxSnow) * 100, (bar.snow ?? 0) > 0 ? 4 : 0)}%`,
-                      }}
-                    />
-                  </div>
-                )}
-                <span className="snow-timeline__bar-label">{fmtDay(bar.date)}</span>
-              </div>
-            );
-          })}
+                    </div>
+                  )}
+                  <span className="snow-timeline__bar-label">{fmtDay(bar.date)}</span>
+                </div>
+              );
+            })}
+          </div>
         </div>
       </div>
 

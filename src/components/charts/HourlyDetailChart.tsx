@@ -58,40 +58,30 @@ export function HourlyDetailChart({ hourly }: Props) {
       tooltip: makeTooltip(),
       legend: makeLegend(
         [`Snow (${precipLabel})`, `Rain (${precipLabel})`, `Temp ${tempLabel}`, `Feels ${tempLabel}`, `Wind (${windLabel})`, `Gusts (${windLabel})`],
-        { bottom: 24 },
+        { bottom: 36 },
       ),
-      grid: makeGrid({ bottom: 84, right: 56 }),
+      grid: makeGrid({ bottom: 114 }),
       dataZoom: makeDataZoom(0),
-      xAxis: [makeCategoryAxis(times)],
+      xAxis: [makeCategoryAxis(times, 'hour')],
       yAxis: [
         makeValueAxis({
           name: precipLabel,
-          nameLocation: 'middle',
-          nameGap: 36,
           min: 0,
           max: isImperial ? 1 : 2.5,
           interval: isImperial ? 0.2 : 0.5,
         }),
         makeValueAxis({
-          name: tempLabel,
-          nameLocation: 'middle',
-          nameGap: 36,
+          name: `${tempLabel} / ${windLabel}`,
           position: 'right',
           splitLine: { show: false },
         }),
       ],
       series: [
         makeBarSeries(`Snow (${precipLabel})`, snowData, COLORS.snow, { yAxisIndex: 0 }),
-        makeBarSeries(`Rain (${precipLabel})`, rainData, COLORS.rain, {
-          yAxisIndex: 0,
-          itemStyle: { color: COLORS.rain, borderRadius: [3, 3, 0, 0], opacity: 0.75 },
-        }),
+        makeBarSeries(`Rain (${precipLabel})`, rainData, COLORS.rain, { yAxisIndex: 0 }),
         makeLineSeries(`Temp ${tempLabel}`, tempData, COLORS.tempHigh, { yAxisIndex: 1 }),
-        makeDashedLineSeries(`Feels ${tempLabel}`, feelsData, COLORS.tempHigh, { yAxisIndex: 1 }),
-        makeLineSeries(`Wind (${windLabel})`, windData, COLORS.wind, {
-          yAxisIndex: 1,
-          lineStyle: { color: COLORS.wind, width: 1.5 },
-        }),
+        makeDashedLineSeries(`Feels ${tempLabel}`, feelsData, COLORS.feels, { yAxisIndex: 1 }),
+        makeLineSeries(`Wind (${windLabel})`, windData, COLORS.wind, { yAxisIndex: 1 }),
         makeDashedLineSeries(`Gusts (${windLabel})`, gustsData, COLORS.gusts, {
           yAxisIndex: 1,
         }),

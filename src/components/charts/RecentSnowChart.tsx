@@ -51,65 +51,33 @@ export function RecentSnowChart({ days }: Props) {
         : Math.round(d.temperatureMin));
     }
 
-    const precipLabel = isImperial ? 'in' : 'cm';
-    const tempLabel = `°${tempUnit}`;
+    const snowfall = `Snowfall (${snowUnit})`;
+    const cumulative = `Cumulative (${snowUnit})`;
+    const high = `High °${tempUnit}`;
+    const low = `Low °${tempUnit}`;
 
     return {
-      tooltip: makeTooltip({
-        formatter(params: unknown) {
-          const items = Array.isArray(params) ? params as Array<{ seriesName: string; value: number; axisValueLabel: string; marker: string }> : [];
-          const first = items[0];
-          if (!first) return '';
-          let html = `<div style="font-weight:600;margin-bottom:4px">${first.axisValueLabel}</div>`;
-          for (const item of items) {
-            const unit = item.seriesName.includes('High') || item.seriesName.includes('Low')
-              ? tempLabel
-              : ` ${precipLabel}`;
-            html += `<div>${item.marker} ${item.seriesName}: <strong>${item.value}${unit}</strong></div>`;
-          }
-          return html;
-        },
-      }),
-      legend: makeLegend(['Snowfall', 'Cumulative', 'High', 'Low'], { bottom: 24 }),
-      grid: makeGrid({ bottom: 84, right: 48 }),
+      tooltip: makeTooltip(),
+      legend: makeLegend([snowfall, cumulative, high, low], { bottom: 36 }),
+      grid: makeGrid({ bottom: 114 }),
       dataZoom: makeDataZoom(0),
-      xAxis: [makeCategoryAxis(dates, { axisTick: { show: false } })],
+      xAxis: [makeCategoryAxis(dates)],
       yAxis: [
+        makeValueAxis({ name: snowUnit }),
         makeValueAxis({
-          name: precipLabel,
-          nameLocation: 'middle',
-          nameGap: 36,
-        }),
-        makeValueAxis({
-          name: tempLabel,
-          nameLocation: 'middle',
-          nameGap: 36,
+          name: `°${tempUnit}`,
           position: 'right',
           splitLine: { show: false },
         }),
       ],
       series: [
-        makeBarSeries('Snowfall', snowData, COLORS.snow, {
-          yAxisIndex: 0,
-          barMaxWidth: 18,
-        }),
-        makeDashedLineSeries('Cumulative', cumulativeData, COLORS.cumulative, {
-          yAxisIndex: 0,
-          lineStyle: { color: COLORS.cumulative, width: 2, type: 'dashed' },
-        }),
-        makeLineSeries('High', highData, COLORS.tempHigh, {
-          yAxisIndex: 1,
-          lineStyle: { color: COLORS.tempHigh, width: 1.5, opacity: 0.5 },
-          itemStyle: { color: COLORS.tempHigh, opacity: 0.5 },
-        }),
-        makeLineSeries('Low', lowData, COLORS.tempLow, {
-          yAxisIndex: 1,
-          lineStyle: { color: COLORS.tempLow, width: 1.5, opacity: 0.5 },
-          itemStyle: { color: COLORS.tempLow, opacity: 0.5 },
-        }),
+        makeBarSeries(snowfall, snowData, COLORS.snow, { barMaxWidth: 18 }),
+        makeDashedLineSeries(cumulative, cumulativeData, COLORS.cumulative),
+        makeLineSeries(high, highData, COLORS.tempHigh, { yAxisIndex: 1 }),
+        makeLineSeries(low, lowData, COLORS.tempLow, { yAxisIndex: 1 }),
       ],
     };
-  }, [days, isImperial, tempUnit, fmtDate]);
+  }, [days, isImperial, snowUnit, tempUnit, fmtDate]);
 
   return (
     <div className="recent-snow-chart">
@@ -119,7 +87,7 @@ export function RecentSnowChart({ days }: Props) {
           <span className="recent-snow-chart__subtitle"> over {days.length} days</span>
         </span>
       </div>
-      <BaseChart option={option} height={280} group="resort-recent" />
+      <BaseChart option={option} height={320} group="resort-recent" />
     </div>
   );
 }

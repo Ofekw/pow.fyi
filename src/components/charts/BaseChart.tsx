@@ -42,7 +42,11 @@ export function BaseChart({
         <div className="base-chart__skeleton" />
       ) : (
         <ReactECharts
-          option={option}
+          option={{
+            aria: { enabled: true },
+            animation: !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+            ...option,
+          }}
           theme="pow"
           style={{ height: '100%', width: '100%' }}
           opts={{ renderer: 'canvas' }}

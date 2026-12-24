@@ -16,16 +16,21 @@ export function ElevationToggle({ value, onChange, elevations }: Props) {
   return (
     <div className="elev-toggle" role="radiogroup" aria-label="Elevation band">
       {BANDS.map((b) => (
-        <button
+        <label
           key={b}
-          role="radio"
-          aria-checked={value === b}
           className={`elev-toggle__btn ${value === b ? 'active' : ''}`}
-          onClick={() => onChange(b)}
         >
+          <input
+            type="radio"
+            name="forecast-elevation"
+            value={b}
+            checked={value === b}
+            aria-checked={value === b}
+            onChange={() => onChange(b)}
+          />
           <span className="elev-toggle__label">{b.charAt(0).toUpperCase() + b.slice(1)}</span>
           <span className="elev-toggle__elev">{fmtElevation(elevations[b], elev)}</span>
-        </button>
+        </label>
       ))}
     </div>
   );

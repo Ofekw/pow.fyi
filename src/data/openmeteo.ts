@@ -11,7 +11,7 @@ import type {
   HistoricalSnowDay,
 } from '@/types';
 import { recalcHourly, recalcDailyFromHourly } from '@/utils/snowRecalc';
-import { averageHourlyArrays, averageDailyArrays } from '@/utils/modelAverage';
+import { averageHourlyArrays, averageDailyArrays, mode } from '@/utils/modelAverage';
 import type { RawHourly, RawDaily } from '@/utils/modelAverage';
 import { fetchJSONWithRetry } from '@/data/retryFetch';
 
@@ -31,6 +31,8 @@ async function fetchJSON<T>(url: string): Promise<T> {
 
 /* ── Forecast ───────────────────────────────────── */
 
+const CURRENT_VARS = 'weather_code,is_day';
+
 const HOURLY_VARS = [
   'temperature_2m',
   'apparent_temperature',
@@ -40,6 +42,7 @@ const HOURLY_VARS = [
   'snowfall',
   'precipitation_probability',
   'weather_code',
+  'is_day',
   'wind_speed_10m',
   'wind_direction_10m',
   'wind_gusts_10m',
@@ -63,37 +66,9 @@ const DAILY_VARS = [
 ].join(',');
 
 export interface OMForecastResponse {
-  hourly: {
-    time: string[];
-    temperature_2m: number[];
-    apparent_temperature: number[];
-    relative_humidity_2m: number[];
-    precipitation: number[];
-    rain: number[];
-    snowfall: number[];
-    precipitation_probability: number[];
-    weather_code: number[];
-    wind_speed_10m: number[];
-    wind_direction_10m: number[];
-    wind_gusts_10m: number[];
-    freezing_level_height: number[];
-    snow_depth?: number[];
-  };
-  daily: {
-    time: string[];
-    weather_code: number[];
-    temperature_2m_max: number[];
-    temperature_2m_min: number[];
-    apparent_temperature_max: number[];
-    apparent_temperature_min: number[];
-    uv_index_max: number[];
-    precipitation_sum: number[];
-    rain_sum: number[];
-    snowfall_sum: number[];
-    precipitation_probability_max: number[];
-    wind_speed_10m_max: number[];
-    wind_gusts_10m_max: number[];
-  };
+  current?: { time: string; weather_code: number | null; is_day: number | null };
+  hourly: RawHourly;
+  daily: RawDaily;
 }
 
 const REQUIRED_HOURLY_KEYS: Array<keyof OMForecastResponse['hourly']> = [
@@ -145,8 +120,23 @@ export function isForecastResponsePayload(data: unknown): data is OMForecastResp
   );
 }
 
-function mapHourly(raw: OMForecastResponse['hourly'], elevation: number): HourlyMetrics[] {
+function mapCurrent(models: OMForecastResponse[]): BandForecast['current'] {
+  const readings = models.flatMap(({ current }) => {
+    if (!current || typeof current.time !== 'string'
+      || current.weather_code == null || !Number.isFinite(current.weather_code)
+      || (current.is_day !== 0 && current.is_day !== 1)) return [];
+    return [{ time: current.time, weatherCode: current.weather_code, isDay: current.is_day === 1 }];
+  });
+  // Cached responses can span two update intervals. Only vote on the newest one.
+  const latest = readings.sort((a, b) => b.time.localeCompare(a.time))[0];
+  if (!latest) return undefined;
+  const codes = readings.filter((r) => r.time === latest.time).map((r) => r.weatherCode);
+  return { ...latest, weatherCode: mode(codes) };
+}
+
+function mapHourly(raw: RawHourly, elevation: number): HourlyMetrics[] {
   return raw.time.map((t, i) => {
+    const daylight = raw.is_day?.[i];
     const { snowfall, rain } = recalcHourly(
       {
         precipitation: raw.precipitation[i]!,
@@ -168,7 +158,8 @@ function mapHourly(raw: OMForecastResponse['hourly'], elevation: number): Hourly
       rain,
       snowfall,
       precipitationProbability: raw.precipitation_probability[i]!,
-      weatherCode: raw.weather_code[i]!,
+      weatherCode: raw.weather_code[i] ?? null,
+      isDay: daylight === 0 || daylight === 1 ? daylight === 1 : undefined,
       windSpeed: raw.wind_speed_10m[i]!,
       windDirection: raw.wind_direction_10m[i]!,
       windGusts: raw.wind_gusts_10m[i]!,
@@ -223,6 +214,17 @@ function mapDaily(
   });
 }
 
+function mapForecast(models: OMForecastResponse[], band: ElevationBand, elevation: number): BandForecast {
+  const hourly = mapHourly(averageHourlyArrays(models.map((m) => m.hourly)), elevation);
+  return {
+    band,
+    elevation,
+    current: mapCurrent(models),
+    hourly,
+    daily: mapDaily(averageDailyArrays(models.map((m) => m.daily)), hourly),
+  };
+}
+
 export async function fetchForecast(
   lat: number,
   lon: number,
@@ -236,6 +238,7 @@ export async function fetchForecast(
     latitude: lat,
     longitude: lon,
     elevation,
+    current: CURRENT_VARS,
     hourly: HOURLY_VARS,
     daily: DAILY_VARS,
     timezone,
@@ -245,13 +248,7 @@ export async function fetchForecast(
   const url = `${BASE}/forecast?${qs(params)}`;
 
   const data = await fetchJSON<OMForecastResponse>(url);
-  const hourly = mapHourly(data.hourly, elevation);
-  return {
-    band,
-    elevation,
-    hourly,
-    daily: mapDaily(data.daily, hourly),
-  };
+  return mapForecast([data], band, elevation);
 }
 
 /* ── Multi-Model Forecast ──────────────────────── */
@@ -278,6 +275,7 @@ export async function fetchMultiModelForecast(
         latitude: lat,
         longitude: lon,
         elevation,
+        current: CURRENT_VARS,
         hourly: HOURLY_VARS,
         daily: DAILY_VARS,
         timezone,
@@ -303,28 +301,7 @@ export async function fetchMultiModelForecast(
     return fetchForecast(lat, lon, elevation, band, forecastDays, pastDays, timezone);
   }
 
-  // If only one model returned data, just use it directly
-  if (successful.length === 1) {
-    const data = successful[0]!;
-    const hourly = mapHourly(data.hourly, elevation);
-    return { band, elevation, hourly, daily: mapDaily(data.daily, hourly) };
-  }
-
-  // Average raw hourly + daily across models, then apply recalc
-  const avgHourly = averageHourlyArrays(
-    successful.map((d) => d.hourly as RawHourly),
-  );
-  const avgDaily = averageDailyArrays(
-    successful.map((d) => d.daily as RawDaily),
-  );
-
-  const hourly = mapHourly(avgHourly as OMForecastResponse['hourly'], elevation);
-  return {
-    band,
-    elevation,
-    hourly,
-    daily: mapDaily(avgDaily as OMForecastResponse['daily'], hourly),
-  };
+  return mapForecast(successful, band, elevation);
 }
 
 /* ── Historical ────────────────────────────────── */
