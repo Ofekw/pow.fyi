@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useRef } from 'react';
+import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { useParams, useSearchParams, Link } from 'react-router-dom';
 import {
   AlertTriangle, RefreshCw, Star, Layers, Sun, Thermometer,
@@ -58,30 +58,44 @@ export function ResortPage() {
   const [selectedDayIdx, setSelectedDayIdx] = useState(initialDay);
   const { mode: snowAttributionMode } = useSnowAttribution();
 
+  // Bumped on every manual refresh so the recent-days fetch below re-runs too.
+  const [refreshCount, setRefreshCount] = useState(0);
+  const prevRefreshCountRef = useRef(refreshCount);
+
+  const handleRefresh = useCallback(() => {
+    refetch();
+    setRefreshCount((count) => count + 1);
+  }, [refetch]);
+
   // Recent 14-day snowfall via forecast endpoint's past_days (no archive lag)
   const [recentDays, setRecentDays] = useState<DailyMetrics[]>([]);
   const [histLoading, setHistLoading] = useState(false);
 
   useEffect(() => {
+    const fresh = refreshCount !== prevRefreshCountRef.current;
+    prevRefreshCountRef.current = refreshCount;
     if (!resort) return;
     let cancelled = false;
-    setRecentDays([]);
+    // Keep the last successful history on Refresh, but not across resorts or timezones.
+    if (!fresh) setRecentDays([]);
     setHistLoading(true);
     // Always fetch recent days at mid elevation — this avoids unnecessary
     // refetches when the user toggles the elevation band picker.  The recent
     // snowfall history is a rough reference, so mid-elevation is an acceptable
     // approximation regardless of the selected band.
-    fetchForecast(resort.lat, resort.lon, resort.elevation.mid, 'mid', 1, 14, tz)
+    fetchForecast(resort.lat, resort.lon, resort.elevation.mid, 'mid', 1, 14, tz, undefined, fresh)
       .then((result) => {
         if (!cancelled) {
           const today = todayIsoInTimezone(tz);
           setRecentDays(result.daily.filter((d) => d.date < today));
         }
       })
-      .catch(() => { if (!cancelled) setRecentDays([]); })
+      .catch((error) => {
+        if (!cancelled) console.warn('Failed to load recent snowfall', error);
+      })
       .finally(() => { if (!cancelled) setHistLoading(false); });
     return () => { cancelled = true; };
-  }, [resort, tz]);
+  }, [resort, tz, refreshCount]);
 
   // Reset selected day when forecast data is refetched (not on band change).
   // On first load, clamp the deep-linked day index to the valid range.
@@ -99,6 +113,16 @@ export function ResortPage() {
   }, [forecast?.fetchedAt]);
 
   const bandData: BandForecast | undefined = forecast?.[band];
+
+  // The two requests finish independently, so after a refresh the recent days can
+  // briefly be newer than the forecast. Drop any overlap so no day shows twice.
+  const firstForecastDate = bandData?.daily[0]?.date;
+  const timelinePastDays = useMemo(
+    () => (firstForecastDate
+      ? recentDays.filter((d) => d.date < firstForecastDate)
+      : recentDays),
+    [recentDays, firstForecastDate],
+  );
   const displayedDailySnowfall = useMemo(
     () =>
       bandData
@@ -199,7 +223,7 @@ export function ResortPage() {
                 <span>Updated </span>{fmtDate(forecast.fetchedAt, { hour: 'numeric', minute: '2-digit' })}
               </span>
             )}
-            <button className="resort-page__refresh" onClick={refetch} disabled={loading}>
+            <button className="resort-page__refresh" onClick={handleRefresh} disabled={loading}>
               <RefreshCw size={14} /> <span>{loading ? 'Loading…' : 'Refresh'}</span>
             </button>
           </div>
@@ -266,7 +290,7 @@ export function ResortPage() {
           </div>
           {bandData && (
             <SnowTimeline
-              recentDays={recentDays}
+              recentDays={timelinePastDays}
               forecastDays={bandData.daily}
               forecastHourly={bandData.hourly}
               attributionMode={snowAttributionMode}

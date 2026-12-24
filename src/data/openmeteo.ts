@@ -34,15 +34,18 @@ interface FetchOptions {
   onModelData?: (data: OMForecastResponse) => void;
 }
 
+/** `fresh` asks the service worker for current data instead of its cached copy. */
 async function fetchJSON<T>(
   url: string,
   { maxRetries, timeoutMs, beforeRequest }: FetchOptions = {},
+  fresh = false,
 ): Promise<T> {
   const options = { label: 'Open-Meteo', maxRetries, beforeRequest };
-  if (timeoutMs === undefined) return fetchJSONWithRetry<T>(url, undefined, options);
+  const init: RequestInit | undefined = fresh ? { cache: 'reload' } : undefined;
+  if (timeoutMs === undefined) return fetchJSONWithRetry<T>(url, init, options);
 
   const controller = new AbortController();
-  const request = fetchJSONWithRetry<T>(url, { signal: controller.signal }, options);
+  const request = fetchJSONWithRetry<T>(url, { ...init, signal: controller.signal }, options);
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<never>((_, reject) => {
     timer = setTimeout(() => {
@@ -259,6 +262,7 @@ export async function fetchForecast(
   pastDays: number = 0,
   timezone: string = 'auto',
   options: FetchOptions = {},
+  fresh: boolean = false,
 ): Promise<BandForecast> {
   const params: Record<string, string | number | boolean> = {
     latitude: lat,
@@ -273,7 +277,7 @@ export async function fetchForecast(
   if (pastDays > 0) params.past_days = pastDays;
   const url = `${BASE}/forecast?${qs(params)}`;
 
-  const data = await fetchJSON<OMForecastResponse>(url, options);
+  const data = await fetchJSON<OMForecastResponse>(url, options, fresh);
   options.onModelData?.(data);
   return mapForecast([data], band, elevation);
 }
@@ -295,6 +299,7 @@ export async function fetchMultiModelForecast(
   pastDays: number = 0,
   timezone: string = 'auto',
   options: FetchOptions = {},
+  fresh: boolean = false,
 ): Promise<BandForecast> {
   // Fire all model fetches in parallel; collect successes
   const results = await Promise.allSettled(
@@ -312,7 +317,7 @@ export async function fetchMultiModelForecast(
       };
       if (pastDays > 0) params.past_days = pastDays;
       const url = `${BASE}/forecast?${qs(params)}`;
-      return fetchJSON<OMForecastResponse>(url, options);
+      return fetchJSON<OMForecastResponse>(url, options, fresh);
     }),
   );
 
@@ -327,7 +332,7 @@ export async function fetchMultiModelForecast(
 
   // If no model succeeded, fall back to the default best_match call
   if (successful.length === 0) {
-    return fetchForecast(lat, lon, elevation, band, forecastDays, pastDays, timezone, options);
+    return fetchForecast(lat, lon, elevation, band, forecastDays, pastDays, timezone, options, fresh);
   }
 
   return mapForecast(successful, band, elevation);

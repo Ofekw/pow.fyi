@@ -3,7 +3,7 @@
 import { clientsClaim } from 'workbox-core';
 import { precacheAndRoute, cleanupOutdatedCaches } from 'workbox-precaching';
 import { registerRoute } from 'workbox-routing';
-import { StaleWhileRevalidate } from 'workbox-strategies';
+import { NetworkFirst, StaleWhileRevalidate } from 'workbox-strategies';
 import { fetchForecast } from './data/openmeteo';
 import { getResortBySlug } from './data/resorts';
 import {
@@ -24,6 +24,13 @@ self.skipWaiting();
 clientsClaim();
 precacheAndRoute(self.__WB_MANIFEST);
 cleanupOutdatedCaches();
+
+// A pressed Refresh sends `cache: 'reload'` and must not get the old copy back.
+// The cached copy is still used when the network is down.
+registerRoute(
+  ({ url, request }) => url.origin === 'https://api.open-meteo.com' && request.cache === 'reload',
+  new NetworkFirst({ cacheName: 'open-meteo-cache' }),
+);
 
 registerRoute(
   ({ url }) => url.origin === 'https://api.open-meteo.com',
