@@ -19,19 +19,20 @@ export function SearchDropdown({ query, onQueryChange, isFav, onToggleFavorite }
   const [activeIndex, setActiveIndex] = useState(-1);
   const [nearbyResorts, setNearbyResorts] = useState<Resort[] | null>(null);
   const [geoLoading, setGeoLoading] = useState(false);
+  const [geoError, setGeoError] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
 
   const trimmed = query.trim();
-  const results: Resort[] = trimmed ? searchResorts(trimmed).slice(0, MAX_RESULTS) : [];
-  const totalMatches = trimmed ? searchResorts(trimmed).length : 0;
+  const matches = trimmed ? searchResorts(trimmed) : [];
+  const results = matches.slice(0, MAX_RESULTS);
 
   const showTypingPanel = open && trimmed.length > 0;
   const showNearbyPanel =
     open &&
     trimmed.length === 0 &&
-    (geoLoading || (nearbyResorts !== null && nearbyResorts.length > 0));
+    (geoLoading || geoError || (nearbyResorts !== null && nearbyResorts.length > 0));
   const showPanel = showTypingPanel || showNearbyPanel;
 
   // Close on outside click
@@ -49,6 +50,12 @@ export function SearchDropdown({ query, onQueryChange, isFav, onToggleFavorite }
   useEffect(() => {
     setActiveIndex(-1);
   }, [query]);
+
+  useEffect(() => {
+    if (activeIndex >= 0) {
+      document.getElementById(`search-item-${activeIndex}`)?.scrollIntoView?.({ block: 'nearest' });
+    }
+  }, [activeIndex]);
 
   // Auto-fetch nearby resorts if geolocation permission is already granted
   useEffect(() => {
@@ -95,10 +102,15 @@ export function SearchDropdown({ query, onQueryChange, isFav, onToggleFavorite }
 
   function handleLocationClick() {
     if (geoLoading) return;
+    onQueryChange('');
     setOpen(true);
     inputRef.current?.focus();
     if (nearbyResorts !== null) return; // already have results
-    if (!navigator.geolocation) return;
+    if (!navigator.geolocation) {
+      setGeoError(true);
+      return;
+    }
+    setGeoError(false);
     setGeoLoading(true);
     navigator.geolocation.getCurrentPosition(
       (pos) => {
@@ -108,6 +120,7 @@ export function SearchDropdown({ query, onQueryChange, isFav, onToggleFavorite }
         setGeoLoading(false);
       },
       () => {
+        setGeoError(true);
         setGeoLoading(false);
       },
       { timeout: 5000 },
@@ -119,10 +132,10 @@ export function SearchDropdown({ query, onQueryChange, isFav, onToggleFavorite }
 
     const activeResults = trimmed ? results : nearbyResorts ?? [];
 
-    if (e.key === 'ArrowDown') {
+    if (e.key === 'ArrowDown' && activeResults.length) {
       e.preventDefault();
       setActiveIndex((i) => (i < activeResults.length - 1 ? i + 1 : 0));
-    } else if (e.key === 'ArrowUp') {
+    } else if (e.key === 'ArrowUp' && activeResults.length) {
       e.preventDefault();
       setActiveIndex((i) => (i > 0 ? i - 1 : activeResults.length - 1));
     } else if (e.key === 'Enter' && activeIndex >= 0 && activeResults[activeIndex]) {
@@ -189,7 +202,7 @@ export function SearchDropdown({ query, onQueryChange, isFav, onToggleFavorite }
         aria-label="Search resorts"
         aria-expanded={showPanel}
         aria-controls="search-dropdown-panel"
-        aria-activedescendant={activeIndex >= 0 ? `search-item-${activeIndex}` : undefined}
+        aria-activedescendant={showPanel && activeIndex >= 0 ? `search-item-${activeIndex}` : undefined}
         role="combobox"
         autoComplete="off"
       />
@@ -199,13 +212,14 @@ export function SearchDropdown({ query, onQueryChange, isFav, onToggleFavorite }
         onClick={handleLocationClick}
         aria-label="Show nearby resorts"
         title="Show nearby resorts"
-        tabIndex={0}
+        aria-busy={geoLoading}
       >
         {geoLoading ? (
           <Loader size={16} className="search-dropdown__loading-icon" />
         ) : (
           <MapPin size={16} fill={nearbyResorts !== null ? 'currentColor' : 'none'} />
         )}
+        Nearby
       </button>
 
       {showPanel && (
@@ -215,6 +229,10 @@ export function SearchDropdown({ query, onQueryChange, isFav, onToggleFavorite }
               <div className="search-dropdown__nearby-loading">
                 <Loader size={14} className="search-dropdown__loading-icon" />
                 Finding nearby resorts…
+              </div>
+            ) : geoError ? (
+              <div className="search-dropdown__empty" role="status">
+                Location unavailable. Allow location access or search by name.
               </div>
             ) : (
               <>
@@ -230,10 +248,9 @@ export function SearchDropdown({ query, onQueryChange, isFav, onToggleFavorite }
           ) : (
             <>
               {renderItems(results)}
-              {totalMatches > MAX_RESULTS && (
+              {matches.length > MAX_RESULTS && (
                 <div className="search-dropdown__hint">
-                  {totalMatches - MAX_RESULTS} more result
-                  {totalMatches - MAX_RESULTS > 1 ? 's' : ''} below
+                  Showing {MAX_RESULTS} of {matches.length}. Keep typing to narrow your search.
                 </div>
               )}
             </>

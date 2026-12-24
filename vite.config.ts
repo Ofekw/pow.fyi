@@ -12,12 +12,15 @@ export default defineConfig({
       srcDir: 'src',
       filename: 'sw.ts',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
+      injectManifest: {
+        globPatterns: ['**/*.{js,css,html,woff2,svg}'],
+      },
       manifest: {
         name: 'Pow.fyi',
         short_name: 'Pow.fyi',
         description: 'Free & open-source ski resort snow forecasts',
-        theme_color: '#1e40af',
-        background_color: '#0f172a',
+        theme_color: '#151827',
+        background_color: '#151827',
         display: 'standalone',
         scope: '/',
         start_url: '/',

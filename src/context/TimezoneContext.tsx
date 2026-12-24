@@ -86,8 +86,11 @@ export function TimezoneProvider({ children }: { children: ReactNode }) {
 
   const fmtDate = useCallback(
     (iso: string | Date, opts: Intl.DateTimeFormatOptions): string => {
-      const d = typeof iso === 'string' ? new Date(iso) : iso;
-      return new Intl.DateTimeFormat('en-US', { ...opts, timeZone: tz }).format(d);
+      // Open-Meteo already returns wall times in the requested zone. Parse
+      // and format those without applying the browser-to-resort offset again.
+      const wallTime = typeof iso === 'string' && /^\d{4}-\d\d-\d\dT[\d:.]+$/.test(iso);
+      const d = typeof iso === 'string' ? new Date(wallTime ? `${iso}Z` : iso) : iso;
+      return new Intl.DateTimeFormat('en-US', { ...opts, timeZone: wallTime ? 'UTC' : tz }).format(d);
     },
     [tz],
   );

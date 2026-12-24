@@ -1,3 +1,5 @@
+@import '@fontsource-variable/archivo/standard.css';
+
 /* ── Reset & Base ─────────────────────────────────── */
 *,
 *::before,
@@ -8,32 +10,29 @@
 }
 
 :root {
-  /* palette – Grafana-inspired deep navy */
-  --color-bg: #0b1120;
-  --color-surface: #141b2d;
-  --color-surface-raised: #1e2942;
-  --color-surface-alt: #2a3550;
-  --color-border: #1e3a5f;
-  --color-primary: #3b82f6;
-  --color-primary-hover: #2563eb;
-  --color-accent: #38bdf8;
-  --color-snow: #e0f2fe;
-  --color-text: #f1f5f9;
-  --color-text-muted: #94a3b8;
-  --color-danger: #ef4444;
-  --color-success: #22c55e;
-  --color-warning: #f59e0b;
+  color-scheme: dark;
+  --color-bg: #151827;
+  --color-surface: #1c2135;
+  --color-surface-raised: #22293f;
+  --color-surface-alt: #333c59;
+  --color-border: #39415b;
+  --color-primary: #ffac86;
+  --color-accent: #9eddf7;
+  --color-text: #f7f8ff;
+  --color-text-muted: #bac3dc;
+  --color-danger: #ff9ca8;
+  --color-success: #84e4c4;
+  --color-warning: #ffca8d;
 
-  /* semantic chart colors */
-  --chart-snow: #38bdf8;
-  --chart-rain: #818cf8;
-  --chart-temp-high: #f59e0b;
-  --chart-temp-low: #60a5fa;
-  --chart-freezing: #22d3ee;
-  --chart-cumulative: #a78bfa;
-  --chart-wind: #34d399;
-  --chart-grid: #1e3a5f;
-  --chart-axis: #475569;
+  /* Keep the canvas palette in echarts-theme.ts in sync. */
+  --chart-past: #898bc6;
+  --chart-am: #ffd183;
+  --chart-snow: var(--color-accent);
+  --chart-night: #b398ff;
+  --chart-rain: #63d4ba;
+  --chart-temp-high: #ff997b;
+  --chart-temp-low: #86a5ff;
+  --chart-freezing: #8cdbef;
 
   /* spacing */
   --space-xs: 4px;
@@ -52,11 +51,12 @@
   /* shadows */
   --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.35);
   --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.4);
-  --shadow-glow: 0 0 20px rgba(56, 189, 248, 0.12);
 
   /* type */
-  --font-sans: 'DM Sans', system-ui, -apple-system, sans-serif;
-  --font-mono: 'Space Mono', ui-monospace, monospace;
+  --font-sans: 'Archivo Variable', sans-serif;
+  --font-mono: ui-monospace, monospace;
+  --gutter: clamp(16px, 4vw, 48px);
+  --bar-height: 60px;
 
   /* z-index layers */
   --z-base: 1;
@@ -69,10 +69,15 @@
   --z-tooltip: 1070;
 
   font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
   color: var(--color-text);
   background: var(--color-bg);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+}
+
+@media (max-width: 640px) {
+  :root { --bar-height: 52px; }
 }
 
 html,
@@ -89,12 +94,30 @@ a:hover {
   text-decoration: underline;
 }
 
+h1, h2, h3 {
+  text-wrap: balance;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+}
+
+h1 {
+  font-stretch: 95%;
+  font-weight: 830;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
 button {
   font: inherit;
   cursor: pointer;
   border: none;
   background: none;
   color: inherit;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
 }
 
 img {
@@ -125,10 +148,9 @@ select:focus {
 /* ── Utility classes ─────────────────────────────── */
 .container {
   width: 100%;
-  max-width: 1200px;
+  max-width: calc(1120px + var(--gutter) * 2);
   margin: 0 auto;
-  padding-left: var(--space-md);
-  padding-right: var(--space-md);
+  padding-inline: var(--gutter);
 }
 
 .sr-only {
@@ -139,6 +161,7 @@ select:focus {
   margin: -1px;
   overflow: hidden;
   clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
   border: 0;
 }
 
@@ -157,6 +180,7 @@ select:focus {
 /* ── Smooth scroll ───────────────────────────────── */
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: calc(var(--bar-height) + 12px);
 }
 
 /* ── Animations ──────────────────────────────────── */
@@ -176,30 +200,9 @@ html {
   to { opacity: 1; }
 }
 
-@keyframes slideInLeft {
-  from {
-    opacity: 0;
-    transform: translateX(-16px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
 @keyframes shimmer {
   0% { background-position: -200% 0; }
   100% { background-position: 200% 0; }
-}
-
-@keyframes pulseGlow {
-  0%, 100% { box-shadow: 0 0 0 rgba(56, 189, 248, 0); }
-  50% { box-shadow: 0 0 20px rgba(56, 189, 248, 0.15); }
-}
-
-@keyframes snowPulse {
-  0%, 100% { text-shadow: 0 0 0 rgba(56, 189, 248, 0); }
-  50% { text-shadow: 0 0 12px rgba(56, 189, 248, 0.4); }
 }
 
 /* ── Utility animation classes ───────────────────── */
@@ -210,18 +213,6 @@ html {
 .animate-fade-in {
   animation: fadeIn 0.3s ease both;
 }
-
-/* Staggered delays for child elements */
-.stagger-children > *:nth-child(1) { animation-delay: 0ms; }
-.stagger-children > *:nth-child(2) { animation-delay: 50ms; }
-.stagger-children > *:nth-child(3) { animation-delay: 100ms; }
-.stagger-children > *:nth-child(4) { animation-delay: 150ms; }
-.stagger-children > *:nth-child(5) { animation-delay: 200ms; }
-.stagger-children > *:nth-child(6) { animation-delay: 250ms; }
-.stagger-children > *:nth-child(7) { animation-delay: 300ms; }
-.stagger-children > *:nth-child(8) { animation-delay: 350ms; }
-.stagger-children > *:nth-child(9) { animation-delay: 400ms; }
-.stagger-children > *:nth-child(10) { animation-delay: 450ms; }
 
 /* ── Skeleton loading ────────────────────────────── */
 .skeleton {

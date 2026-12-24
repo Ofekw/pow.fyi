@@ -1,8 +1,7 @@
-import { useState, useMemo, useEffect, useCallback, useRef, useId } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import { useParams, useSearchParams, Link } from 'react-router-dom';
 import {
-  Snowflake, BarChart3, Clock, Sun, Thermometer,
-  TrendingUp, AlertTriangle, RefreshCw, Star, Layers, Info,
+  AlertTriangle, RefreshCw, Star, Layers, Sun, Thermometer,
 } from 'lucide-react';
 import { WeatherIcon } from '@/components/icons';
 import { getResortBySlug } from '@/data/resorts';
@@ -10,6 +9,9 @@ import { useForecast } from '@/hooks/useWeather';
 import { fetchForecast } from '@/data/openmeteo';
 import { useFavorites } from '@/hooks/useFavorites';
 import { ElevationToggle } from '@/components/ElevationToggle';
+import { DayReading } from '@/components/DayReading';
+import { ResortSky } from '@/components/ResortSky';
+import { SnowWindowToggle } from '@/components/SnowWindowToggle';
 import { SnowTimeline } from '@/components/SnowTimeline';
 import { ConditionsSummary } from '@/components/ConditionsSummary';
 import { useShare } from '@/context/ShareContext';
@@ -29,41 +31,8 @@ import type { ShareCardData } from '@/utils/shareCard';
 import {
   getAttributedSnowfallTotal,
   getSnowAttributionWindowHours,
-  type SnowAttributionMode,
 } from '@/components/snowTimelinePeriods';
 import './ResortPage.css';
-
-const SNOW_ATTRIBUTION_TOOLTIP = `Calendar day
-• Morning: 12 am–8 am
-• Day: 8 am–6 pm
-• Night: 6 pm–12 am
-
-Ski day
-• Overnight: 6 pm previous day–8 am today
-• Daytime: 8 am–6 pm today`;
-
-const SNOW_ATTRIBUTION_OPTIONS: Array<{ value: SnowAttributionMode; label: string }> = [
-  { value: 'calendar', label: 'Calendar day' },
-  { value: 'ski', label: 'Ski day' },
-];
-
-const SNOW_ATTRIBUTION_POPOVER_CONTENT = [
-  {
-    heading: 'Calendar day',
-    items: [
-      'Morning: 12 am–8 am',
-      'Day: 8 am–6 pm',
-      'Night: 6 pm–12 am',
-    ],
-  },
-  {
-    heading: 'Ski day',
-    items: [
-      'Overnight: 6 pm previous day–8 am today',
-      'Daytime: 8 am–6 pm today',
-    ],
-  },
-] as const;
 
 export function ResortPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -82,76 +51,12 @@ export function ResortPage() {
   }, [searchParams]);
   const initialDay = useMemo(() => {
     const d = Number(searchParams.get('day'));
-    return Number.isFinite(d) && d >= 0 ? d : 0;
+    return Number.isInteger(d) && d >= 0 ? d : 0;
   }, [searchParams]);
 
   const [band, setBand] = useState<ElevationBand>(initialBand);
   const [selectedDayIdx, setSelectedDayIdx] = useState(initialDay);
-  const { mode: snowAttributionMode, setMode: setSnowAttributionMode } = useSnowAttribution();
-  const [isAttributionInfoOpen, setIsAttributionInfoOpen] = useState(false);
-  const [lastRefreshed, setLastRefreshed] = useState<Date | null>(null);
-  const prevFetchedAtRef = useRef<string | undefined>(undefined);
-  const attributionInfoRef = useRef<HTMLDivElement>(null);
-  const attributionInfoButtonRef = useRef<HTMLButtonElement>(null);
-  const attributionPopoverRef = useRef<HTMLDivElement>(null);
-  const wasAttributionInfoOpenRef = useRef(false);
-  const attributionPopoverId = useId();
-
-  // Track when forecast data arrives (keyed on fetchedAt to avoid re-runs)
-  useEffect(() => {
-    const fetchedAt = forecast?.fetchedAt;
-    if (fetchedAt && fetchedAt !== prevFetchedAtRef.current) {
-      prevFetchedAtRef.current = fetchedAt;
-      setLastRefreshed(new Date());
-    }
-  }, [forecast?.fetchedAt]);
-
-  const handleRefresh = useCallback(() => {
-    refetch();
-  }, [refetch]);
-
-  const handleAttributionInfoClickOutside = useCallback((event: MouseEvent) => {
-    if (
-      attributionInfoRef.current
-      && !attributionInfoRef.current.contains(event.target as Node)
-    ) {
-      setIsAttributionInfoOpen(false);
-    }
-  }, []);
-
-  const handleAttributionInfoKeyDown = useCallback((event: KeyboardEvent) => {
-    if (event.key === 'Escape') {
-      setIsAttributionInfoOpen(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!isAttributionInfoOpen) return;
-
-    document.addEventListener('mousedown', handleAttributionInfoClickOutside);
-    document.addEventListener('keydown', handleAttributionInfoKeyDown);
-
-    return () => {
-      document.removeEventListener('mousedown', handleAttributionInfoClickOutside);
-      document.removeEventListener('keydown', handleAttributionInfoKeyDown);
-    };
-  }, [handleAttributionInfoClickOutside, handleAttributionInfoKeyDown, isAttributionInfoOpen]);
-
-  useEffect(() => {
-    let focusTimeout: ReturnType<typeof setTimeout> | undefined;
-
-    if (isAttributionInfoOpen) {
-      focusTimeout = setTimeout(() => attributionPopoverRef.current?.focus(), 0);
-    } else if (wasAttributionInfoOpenRef.current) {
-      attributionInfoButtonRef.current?.focus();
-    }
-
-    wasAttributionInfoOpenRef.current = isAttributionInfoOpen;
-
-    return () => {
-      if (focusTimeout) clearTimeout(focusTimeout);
-    };
-  }, [isAttributionInfoOpen]);
+  const { mode: snowAttributionMode } = useSnowAttribution();
 
   // Recent 14-day snowfall via forecast endpoint's past_days (no archive lag)
   const [recentDays, setRecentDays] = useState<DailyMetrics[]>([]);
@@ -160,6 +65,7 @@ export function ResortPage() {
   useEffect(() => {
     if (!resort) return;
     let cancelled = false;
+    setRecentDays([]);
     setHistLoading(true);
     // Always fetch recent days at mid elevation — this avoids unnecessary
     // refetches when the user toggles the elevation band picker.  The recent
@@ -172,7 +78,7 @@ export function ResortPage() {
           setRecentDays(result.daily.filter((d) => d.date < today));
         }
       })
-      .catch(() => { /* ignore */ })
+      .catch(() => { if (!cancelled) setRecentDays([]); })
       .finally(() => { if (!cancelled) setHistLoading(false); });
     return () => { cancelled = true; };
   }, [resort, tz]);
@@ -181,10 +87,10 @@ export function ResortPage() {
   // On first load, clamp the deep-linked day index to the valid range.
   const hasAppliedInitialDay = useRef(false);
   useEffect(() => {
+    if (!forecast) return;
     if (!hasAppliedInitialDay.current) {
       hasAppliedInitialDay.current = true;
-      // Clamp the initial day to the actual number of forecast days
-      const maxIdx = (forecast?.[band]?.daily.length ?? 1) - 1;
+      const maxIdx = forecast[band].daily.length - 1;
       if (initialDay > maxIdx) setSelectedDayIdx(Math.max(0, maxIdx));
     } else {
       setSelectedDayIdx(0);
@@ -233,7 +139,7 @@ export function ResortPage() {
   }, [forecast]);
 
   // Compute 7-day total snowfall
-  const weekTotalSnow = (displayedDailySnowfall ?? []).reduce((sum, dailySnowfall) => sum + dailySnowfall, 0);
+  const weekTotalSnow = displayedDailySnowfall.reduce((sum, dailySnowfall) => sum + dailySnowfall, 0);
   const selectedDaySnowfall = displayedDailySnowfall[selectedDayIdx] ?? selectedDay?.snowfallSum ?? 0;
 
   const shareCardData: ShareCardData | null = useMemo(
@@ -280,10 +186,20 @@ export function ResortPage() {
 
   return (
     <div className="resort-page">
-      {/* Header */}
       <header className="resort-page__header">
-        <div className="resort-page__header-left">
-          <Link to="/" className="resort-page__back">← All Resorts</Link>
+        <div className="container">
+          <div className="resort-page__navigation">
+            <Link to="/" className="resort-page__back">← All Resorts</Link>
+            <ResortSky forecast={!loading && !error && forecast?.resort.slug === resort.slug ? bandData : undefined} />
+            {forecast && (
+              <span className="resort-page__last-refreshed">
+                <span>Updated </span>{fmtDate(forecast.fetchedAt, { hour: 'numeric', minute: '2-digit' })}
+              </span>
+            )}
+            <button className="resort-page__refresh" onClick={refetch} disabled={loading}>
+              <RefreshCw size={14} /> <span>{loading ? 'Loading…' : 'Refresh'}</span>
+            </button>
+          </div>
           <div className="resort-page__title-row">
             <h1 className="resort-page__name">{resort.name}</h1>
             <button
@@ -314,273 +230,177 @@ export function ResortPage() {
             )}
           </p>
         </div>
-        <div className="resort-page__header-right">
-          <button className="resort-page__refresh" onClick={handleRefresh} disabled={loading}>
-            {loading ? 'Loading…' : <><RefreshCw size={14} /> Refresh</>}
-          </button>
-          {lastRefreshed && (
-            <span className="resort-page__last-refreshed">
-              {fmtDate(lastRefreshed.toISOString(), { hour: 'numeric', minute: '2-digit' })}
-            </span>
-          )}
-        </div>
       </header>
 
-      {/* Quick stats */}
-      <section className="resort-page__stats animate-fade-in-up" style={{ animationDelay: '100ms' }}>
-        <div className="stat">
-          <span className="stat__label">Base</span>
-          <span className="stat__value">{fmtElevation(resort.elevation.base, elev)}</span>
-        </div>
-        <div className="stat">
-          <span className="stat__label">Mid</span>
-          <span className="stat__value">{fmtElevation(resort.elevation.mid, elev)}</span>
-        </div>
-        <div className="stat">
-          <span className="stat__label">Top</span>
-          <span className="stat__value">{fmtElevation(resort.elevation.top, elev)}</span>
-        </div>
-        <div className="stat">
-          <span className="stat__label">Vertical</span>
-          <span className="stat__value">{fmtElevation(resort.verticalDrop, elev)}</span>
-        </div>
-        {resort.lifts && (
-          <div className="stat">
-            <span className="stat__label">Lifts</span>
-            <span className="stat__value">{resort.lifts}</span>
-          </div>
-        )}
-        {resort.acres && (
-          <div className="stat">
-            <span className="stat__label">Acres</span>
-            <span className="stat__value">{resort.acres.toLocaleString()}</span>
-          </div>
-        )}
-        {snowpackDepthCm != null && snowpackDepthCm > 0 && (
-          <div className="stat stat--snowpack">
-            <span className="stat__label"><Layers size={12} /> Total Snow</span>
-            <span className="stat__value">
-              {snow === 'in'
-                ? `${Math.round(cmToIn(snowpackDepthCm))}"`
-                : `${Math.round(snowpackDepthCm)}cm`}
-            </span>
-          </div>
-        )}
-      </section>
-
-      <div className="resort-page__toggle-row">
-        <div className="resort-page__attribution-control">
-          <div className="resort-page__attribution-header">
-            <span className="resort-page__attribution-label">Daily snow attribution</span>
-            <div className="resort-page__attribution-info-wrap" ref={attributionInfoRef}>
-              <button
-                type="button"
-                className="resort-page__attribution-info"
-                ref={attributionInfoButtonRef}
-                aria-label="Snow attribution time ranges"
-                aria-expanded={isAttributionInfoOpen}
-                aria-controls={attributionPopoverId}
-                title={SNOW_ATTRIBUTION_TOOLTIP}
-                onClick={() => setIsAttributionInfoOpen((open) => !open)}
-              >
-                <Info size={14} />
-              </button>
-              {isAttributionInfoOpen && (
-                <div
-                  id={attributionPopoverId}
-                  className="resort-page__attribution-popover"
-                  ref={attributionPopoverRef}
-                  role="dialog"
-                  tabIndex={-1}
-                  aria-label="Snow attribution time ranges"
-                >
-                  {SNOW_ATTRIBUTION_POPOVER_CONTENT.map((section) => (
-                    <section key={section.heading} className="resort-page__attribution-popover-section">
-                      <h3>{section.heading}</h3>
-                      <ul>
-                        {section.items.map((item) => (
-                          <li key={item}>{item}</li>
-                        ))}
-                      </ul>
-                    </section>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-          <fieldset className="resort-page__attribution-toggle">
-            <legend className="resort-page__sr-only">Daily snow attribution</legend>
-            {SNOW_ATTRIBUTION_OPTIONS.map((option) => (
-              <label
-                key={option.value}
-                className={`resort-page__attribution-btn ${snowAttributionMode === option.value ? 'active' : ''}`}
-              >
-                <input
-                  className="resort-page__attribution-input"
-                  type="radio"
-                  name="snow-attribution"
-                  value={option.value}
-                  checked={snowAttributionMode === option.value}
-                  onChange={() => setSnowAttributionMode(option.value)}
-                />
-                <span>{option.label}</span>
-              </label>
-            ))}
-          </fieldset>
-        </div>
-      </div>
-
-      {/* ─── SNOW TIMELINE (hero position) ─── */}
-      {bandData && recentDays.length > 0 && (
-        <section className="resort-page__section animate-fade-in-up" style={{ animationDelay: '200ms' }}>
-          <h2 className="section-title"><Snowflake size={18} className="section-title__icon" /> Snow Timeline</h2>
-          <SnowTimeline
-            recentDays={recentDays}
-            forecastDays={bandData.daily}
-            forecastHourly={bandData.hourly}
-            attributionMode={snowAttributionMode}
-          />
-        </section>
-      )}
-
-      {/* Band toggle */}
-      <div className="resort-page__toggle-row">
-        <ElevationToggle
-          value={band}
-          onChange={setBand}
-          elevations={resort.elevation}
+      {selectedDay && bandData && (
+        <DayReading
+          day={selectedDay}
+          hourly={selectedDaySnowHourly}
+          snowfall={selectedDaySnowfall}
+          band={band}
+          elevation={bandData.elevation}
         />
-      </div>
-
-      {bandData && (
-        <div className="daily-cards stagger-children">
-          {bandData.daily.map((d, i) => {
-            const desc = weatherDescription(d.weatherCode);
-            const isSelected = i === selectedDayIdx;
-            const displayedSnow = displayedDailySnowfall[i] ?? d.snowfallSum;
-            return (
-              <button
-                key={d.date}
-                className={`day-card ${isSelected ? 'day-card--selected' : ''}`}
-                onClick={() => setSelectedDayIdx(i)}
-                aria-pressed={isSelected}
-              >
-                <span className="day-card__date">
-                  {fmtDate(d.date + 'T12:00:00', { weekday: 'short' })}
-                </span>
-                <span className="day-card__icon" title={desc.label}>
-                  <WeatherIcon name={desc.icon} size={24} />
-                </span>
-                <span className="day-card__temps">
-                  {fmtTemp(d.temperatureMax, temp)} / {fmtTemp(d.temperatureMin, temp)}
-                </span>
-                <span className="day-card__snow">
-                  {displayedSnow > 0 ? <><Snowflake size={12} /> {fmtSnow(displayedSnow, snow)}</> : '—'}
-                </span>
-              </button>
-            );
-          })}
-        </div>
       )}
 
-      {error && <p className="resort-page__error"><AlertTriangle size={14} /> {error}</p>}
+      <div className="container">
+        {error && (
+          <p role="alert" className="resort-page__error">
+            <AlertTriangle size={18} /> {error}. Use Refresh to try again.
+          </p>
+        )}
+        {loading && !forecast && (
+          <div className="resort-page__loader-skeleton" role="status">
+            <span className="sr-only">Loading forecast</span>
+            <div className="skeleton skeleton--chart" />
+            <div className="skeleton skeleton--card" />
+          </div>
+        )}
 
-      {loading && !forecast && (
-        <div className="resort-page__loader-skeleton">
-          <div className="skeleton skeleton--chart" />
-          <div className="skeleton skeleton--text" style={{ width: '40%', marginTop: 'var(--space-md)' }} />
-          <div className="skeleton skeleton--text" style={{ width: '70%', marginTop: 'var(--space-sm)' }} />
-          <div className="skeleton skeleton--text" style={{ width: '55%', marginTop: 'var(--space-sm)' }} />
-        </div>
-      )}
-
-      {bandData && forecast && (
-        <>
-          {/* ─── CONDITIONS AT A GLANCE ─── */}
-          <section className="resort-page__section animate-fade-in-up">
-            <div className="resort-page__section-header">
-              <h2 className="section-title">
-                <BarChart3 size={18} className="section-title__icon" /> Conditions — {selectedDayLabel}
-              </h2>
-              <span className="resort-page__section-badge">All Elevations</span>
-            </div>
-            <ConditionsSummary
-              bands={{
-                base: forecast.base,
-                mid: forecast.mid,
-                top: forecast.top,
-              }}
-              selectedDayIdx={selectedDayIdx}
-              elevations={resort.elevation}
+        <section className="resort-page__timeline">
+          <div className="resort-page__section-header">
+            <h2 className="section-title">Snow Timeline <span>({snow})</span></h2>
+            <SnowWindowToggle />
+          </div>
+          {bandData && (
+            <SnowTimeline
+              recentDays={recentDays}
+              forecastDays={bandData.daily}
+              forecastHourly={bandData.hourly}
               attributionMode={snowAttributionMode}
+              selectedDate={selectedDay?.date}
             />
-          </section>
+          )}
+        </section>
 
-          {/* ─── SNOWFALL SECTION ─── */}
-          <section className="resort-page__snow-section animate-fade-in-up">
-            <div className="resort-page__snow-section-header">
-              <h2 className="section-title">
-                <Snowflake size={18} className="section-title__icon" /> 7-Day Snow — {band.toUpperCase()} ({fmtElevation(bandData.elevation, elev)})
-              </h2>
-              {weekTotalSnow > 0 && (
+        <div className="resort-page__toggle-row" id="forecast-days">
+          <h2 className="section-title">Daily forecast</h2>
+          <ElevationToggle value={band} onChange={setBand} elevations={resort.elevation} />
+        </div>
+
+        {bandData && (
+          <div className="daily-cards" role="group" aria-label="Forecast day">
+            {bandData.daily.map((d, i) => {
+              const desc = weatherDescription(d.weatherCode);
+              const displayedSnow = displayedDailySnowfall[i] ?? d.snowfallSum;
+              const date = d.date + 'T12:00:00';
+              return (
+                <button
+                  key={d.date}
+                  className="day-card"
+                  onClick={() => setSelectedDayIdx(i)}
+                  aria-pressed={i === selectedDayIdx}
+                >
+                  <span className="day-card__date">
+                    {fmtDate(date, { weekday: 'short' })}
+                    <span>{fmtDate(date, { day: 'numeric' })}</span>
+                  </span>
+                  <span className="day-card__icon" role="img" aria-label={desc.label} title={desc.label}>
+                    <WeatherIcon name={desc.icon} size={24} />
+                  </span>
+                  <span className="day-card__snow">{fmtSnow(displayedSnow, snow)}</span>
+                  <span className="day-card__temps">
+                    <span>{fmtTemp(d.temperatureMax, temp)}</span>
+                    <span>{fmtTemp(d.temperatureMin, temp)}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {bandData && forecast && (
+          <>
+            <section className="resort-page__section">
+              <h2 className="section-title">Conditions <span>— {selectedDayLabel}</span></h2>
+              <ConditionsSummary
+                bands={forecast}
+                selectedDayIdx={selectedDayIdx}
+                selectedBand={band}
+                elevations={resort.elevation}
+                attributionMode={snowAttributionMode}
+              />
+            </section>
+
+            <section className="resort-page__section">
+              <div className="resort-page__section-header">
+                <h2 className="section-title">
+                  7-Day Snow <span>— {band.toUpperCase()} ({fmtElevation(bandData.elevation, elev)})</span>
+                </h2>
                 <span className="resort-page__week-total">
                   {fmtSnow(weekTotalSnow, snow)} next 7 days
                 </span>
-              )}
-            </div>
-
-            {/* 7-day overview chart */}
-            <div className="resort-page__chart-block">
+              </div>
               <h3 className="section-subtitle">7-Day Overview</h3>
               <DailyForecastChart
                 daily={bandData.daily}
                 hourly={bandData.hourly}
                 attributionMode={snowAttributionMode}
               />
+              {selectedDaySnowHourly.length > 0 && selectedDay && (
+                <HourlySnowChart
+                  hourly={selectedDaySnowHourly}
+                  dayLabel={selectedDayLabel}
+                  snowfallSum={selectedDaySnowfall}
+                />
+              )}
+            </section>
+
+            <section className="resort-page__section">
+              <h2 className="section-title">
+                Hourly Detail <span>— {selectedDayLabel}</span>
+              </h2>
+              <HourlyDetailChart hourly={selectedDayHourly.length > 0 ? selectedDayHourly : bandData.hourly.slice(0, 24)} />
+            </section>
+
+            <div className="resort-page__section resort-page__conditions-grid">
+              <section>
+                <h2 className="section-subtitle"><Sun size={18} /> UV Index</h2>
+                <UVIndexChart daily={bandData.daily} />
+              </section>
+              <section>
+                <h2 className="section-subtitle"><Thermometer size={18} /> Freezing Level</h2>
+                <FreezingLevelChart
+                  hourly={selectedDayHourly.length > 0 ? selectedDayHourly : bandData.hourly.slice(0, 24)}
+                  resortElevation={resort.elevation[band]}
+                />
+              </section>
             </div>
-
-            {/* Hourly snow breakdown for selected day */}
-            {selectedDaySnowHourly.length > 0 && selectedDay && (
-              <HourlySnowChart
-                hourly={selectedDaySnowHourly}
-                dayLabel={selectedDayLabel}
-                snowfallSum={selectedDaySnowfall}
-              />
-            )}
-          </section>
-
-          {/* ─── DETAILED CONDITIONS ─── */}
-          <section className="resort-page__section animate-fade-in-up">
-            <h2 className="section-title"><Clock size={18} className="section-title__icon" /> Hourly Detail — {selectedDayLabel}</h2>
-            <HourlyDetailChart hourly={selectedDayHourly.length > 0 ? selectedDayHourly : bandData.hourly.slice(0, 24)} />
-          </section>
-
-          {/* ─── UV + FREEZING LEVEL GRID ─── */}
-          <div className="resort-page__conditions-grid animate-fade-in-up">
-            <section className="resort-page__section resort-page__section--half">
-              <h3 className="section-subtitle"><Sun size={16} className="section-title__icon" /> UV Index</h3>
-              <UVIndexChart daily={bandData.daily} />
-            </section>
-
-            <section className="resort-page__section resort-page__section--half">
-              <h3 className="section-subtitle"><Thermometer size={16} className="section-title__icon" /> Freezing Level</h3>
-              <FreezingLevelChart hourly={selectedDayHourly.length > 0 ? selectedDayHourly : bandData.hourly.slice(0, 24)} resortElevation={resort.elevation[band]} />
-            </section>
-          </div>
-        </>
-      )}
-
-      {/* ─── RECENT SNOWFALL ─── */}
-      <section className="resort-page__section">
-        <h2 className="section-title"><TrendingUp size={18} className="section-title__icon" /> Recent Snowfall (past 14 days)</h2>
-        {histLoading ? (
-          <div className="resort-page__loader">Loading history…</div>
-        ) : recentDays.length > 0 ? (
-          <RecentSnowChart days={recentDays} />
-        ) : (
-          <p className="resort-page__muted">No recent data available.</p>
+          </>
         )}
-      </section>
+
+        <section className="resort-page__section">
+          <h2 className="section-title">Recent Snowfall <span>at mid-mountain (past 14 days)</span></h2>
+          {histLoading ? (
+            <div className="resort-page__muted" role="status">Loading history…</div>
+          ) : recentDays.length > 0 ? (
+            <RecentSnowChart days={recentDays} />
+          ) : (
+            <p className="resort-page__muted">No recent data available.</p>
+          )}
+        </section>
+
+        <section className="resort-page__section">
+          <h2 className="section-title">Resort facts</h2>
+          <dl className="resort-page__stats">
+            <div><dt>Base</dt><dd>{fmtElevation(resort.elevation.base, elev)}</dd></div>
+            <div><dt>Mid</dt><dd>{fmtElevation(resort.elevation.mid, elev)}</dd></div>
+            <div><dt>Top</dt><dd>{fmtElevation(resort.elevation.top, elev)}</dd></div>
+            <div><dt>Vertical</dt><dd>{fmtElevation(resort.verticalDrop, elev)}</dd></div>
+            {resort.lifts != null && <div><dt>Lifts</dt><dd>{resort.lifts}</dd></div>}
+            {resort.acres != null && <div><dt>Acres</dt><dd>{resort.acres.toLocaleString()}</dd></div>}
+            {snowpackDepthCm !== null && (
+              <div>
+                <dt><Layers size={14} /> Total Snow</dt>
+                <dd>
+                  {snow === 'in'
+                    ? `${Math.round(cmToIn(snowpackDepthCm))}"`
+                    : `${Math.round(snowpackDepthCm)}cm`}
+                </dd>
+              </div>
+            )}
+          </dl>
+        </section>
+      </div>
     </div>
   );
 }
