@@ -279,6 +279,21 @@ export function Layout() {
           >
             Submit Feedback
           </a>
+          <details className="footer__terrain">
+            <summary>Mountain artwork and terrain credits</summary>
+            <p>
+              The illustrations show stylized views of each ski area or a nearby landmark, not live camera images.
+              Elevations come from{' '}
+              <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener noreferrer">Mapzen Terrain Tiles</a>.
+            </p>
+            <p>
+              United States 3DEP and global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey.
+              Canadian terrain contains information licensed under the{' '}
+              <a href="https://open.canada.ca/en/open-government-licence-canada" target="_blank" rel="noopener noreferrer">Open Government Licence – Canada</a>.
+              ArcticDEM terrain data DEMs were created from DigitalGlobe, Inc., imagery and funded under
+              National Science Foundation awards 1043681, 1559691, and 1542736.
+            </p>
+          </details>
         </div>
       </footer>
     </div>

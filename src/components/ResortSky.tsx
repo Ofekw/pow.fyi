@@ -1,14 +1,25 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Pause, Play } from 'lucide-react';
 import { useTimezone } from '@/context/TimezoneContext';
-import ridge from '@/resources/images/alpenglow.svg';
-import type { BandForecast } from '@/types';
+import alpenglow from '@/resources/images/alpenglow.svg';
+import ridges from '@/resources/images/resort-ridges.svg';
+import type { BandForecast, Resort } from '@/types';
 import { getResortSky, type SkyCondition } from '@/utils/resortSky';
 import './ResortSky.css';
 
 const labels: Record<SkyCondition, string> = {
   clear: 'Clear', partly: 'Partly cloudy', overcast: 'Overcast', fog: 'Fog',
   snow: 'Snow', rain: 'Rain', mixed: 'Rain & snow', storm: 'Storm',
+};
+
+const landmarks: Record<string, 'peak-to-peak' | 'gondola' | 'ski-jump' | null> = {
+  'whistler-blackcomb-bc': 'peak-to-peak',
+  'crystal-mountain-wa': 'gondola',
+  'jackson-hole-wy': 'gondola',
+  'snowbird-ut': 'gondola',
+  'grouse-mountain-bc': 'gondola',
+  'winsport-calgary-ab': 'ski-jump',
+  'sundog-nwt': null,
 };
 
 function Precipitation({ condition }: { condition: SkyCondition }) {
@@ -52,26 +63,29 @@ function Precipitation({ condition }: { condition: SkyCondition }) {
   );
 }
 
-function SkyArtwork({ condition, isDay }: { condition?: SkyCondition; isDay?: boolean }) {
+function SkyArtwork({ resort, condition, isDay }: {
+  resort?: Resort; condition?: SkyCondition; isDay?: boolean;
+}) {
   const openSky = condition === 'clear' || condition === 'partly';
+  const landmark = resort && landmarks[resort.slug];
   return (
     <svg className="sky__art" viewBox="0 0 1400 400" fill="none" aria-hidden="true">
       {openSky && (
         <g className="sky__light">
           {isDay ? (
-            <>
-              <circle className="sky__halo" cx="867" cy="163" r="85" fill="#fff6d3" opacity=".2" />
-              <circle cx="867" cy="163" r="61" fill="#fff6cf" />
-            </>
+            <g className="sky__orb">
+              <circle className="sky__halo" cx="620" cy="150" r="85" fill="#fff6d3" opacity=".2" />
+              <circle cx="620" cy="150" r="61" fill="#fff6cf" />
+            </g>
           ) : (
             <>
-              <use href={`${ridge}#stars`} />
+              <use href={`${alpenglow}#stars`} />
               <g className="sky__stars" fill="#e5f4ff">
                 <path d="m750 113 3 10 10 3-10 3-3 10-3-10-10-3 10-3zm206 25 2 7 7 2-7 2-2 7-2-7-7-2 7-2zm-312-67 2 6 6 2-6 2-2 6-2-6-6-2 6-2z" />
                 <circle cx="805" cy="163" r="2.5" /><circle cx="922" cy="94" r="3" />
                 <circle cx="1000" cy="114" r="2" /><circle cx="770" cy="90" r="2.5" />
               </g>
-              <path d="M882 101a55 55 0 1 0 40 79 51 51 0 0 1-40-79Z" fill="#effaff" />
+              <path className="sky__orb" d="M635 88a55 55 0 1 0 40 79 51 51 0 0 1-40-79Z" fill="#effaff" />
             </>
           )}
         </g>
@@ -85,21 +99,26 @@ function SkyArtwork({ condition, isDay }: { condition?: SkyCondition; isDay?: bo
           <path fill="var(--cloud-shadow)" d="m487 158 80-7 40-14 91-3 55 10-92 4-50 13zm291 45 48-14 49 3 72 11zm201-67 51-14 65 4 96-6-60 15-55 6z" />
         </g>
       )}
-      {condition === 'storm' && <path d="m912 117-47 52 25-4-40 61 72-79-29 7 34-37Z" fill="#ffe5ae" />}
-      <use href={`${ridge}#peaks`} />
-      {condition === 'fog' && (
-        <g className="sky__mist" fill="var(--cloud-light)">
-          <path d="M260 192q227-38 418 3t413-4q158-23 379 1v125H260Z" opacity=".75" />
-          <path d="m357 162 280-17 182 22-205 10zm302 65 158-18 196 12 229 4-263 25zm229-67 164-17 234 17-182 16z" />
-        </g>
-      )}
-      <use href={`${ridge}#treeline`} />
+      {condition === 'storm' && <path className="sky__orb" d="m642 96-47 52 25-4-40 61 72-79-29 7 34-37Z" fill="#ffe5ae" />}
+      <g className="sky__scenery">
+        <use href={`${alpenglow}#horizon`} />
+        <use href={resort ? `${ridges}#${resort.slug}` : `${alpenglow}#peaks`} />
+        {condition === 'fog' && (
+          <g className="sky__mist" fill="var(--cloud-light)">
+            <path d="M260 192q227-38 418 3t413-4q158-23 379 1v125H260Z" opacity=".75" />
+            <path d="m357 162 280-17 182 22-205 10zm302 65 158-18 196 12 229 4-263 25zm229-67 164-17 234 17-182 16z" />
+          </g>
+        )}
+        <use href={`${alpenglow}#foothills`} y="45" />
+        {landmark !== null && <use href={`${alpenglow}#${landmark ?? 'chairs'}`} y="22" />}
+        <use href={`${alpenglow}#pines`} y="28" />
+      </g>
       {condition && <Precipitation condition={condition} />}
     </svg>
   );
 }
 
-export function ResortSky({ forecast }: { forecast?: BandForecast }) {
+export function ResortSky({ resort, forecast }: { resort?: Resort; forecast?: BandForecast }) {
   const { tz } = useTimezone();
   const scene = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(true);
@@ -138,7 +157,7 @@ export function ResortSky({ forecast }: { forecast?: BandForecast }) {
   return (
     <>
       <div ref={scene} className="sky" data-weather={sky?.condition} data-light={light} data-paused={paused || !visible}>
-        <SkyArtwork condition={sky?.condition} isDay={sky?.isDay} />
+        <SkyArtwork resort={resort} condition={sky?.condition} isDay={sky?.isDay} />
       </div>
       {sky && (
         <span className="sky-now">

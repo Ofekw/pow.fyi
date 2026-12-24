@@ -193,6 +193,9 @@
 }
 .footer__inner p:first-child { max-width: 68ch; }
 .footer__feedback { font-weight: 650; padding-block: 8px; }
+.footer__terrain { flex-basis: 100%; }
+.footer__terrain summary { width: fit-content; cursor: pointer; color: var(--color-accent); }
+.footer__terrain p { max-width: 70ch; margin-top: var(--space-sm); }
 
 @media (max-width: 640px) {
   .wordmark { font-size: 1.125rem; gap: 5px; }

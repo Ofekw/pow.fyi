@@ -129,7 +129,9 @@ components:
 
 A peach sun, cut-paper peaks and broad lettering borrow the opening frame of a ski film. The ridge fades into indigo before it reaches the figures. The forecast gets the quiet part of the frame.
 
-Keep the dawn sky on the finder. On a resort, the same peaks and chairlift sit under the mountain's current sky. The light, clouds and precipitation belong to the selected elevation **now**, not the selected forecast day. Leave the ridge unlit when the weather is unknown. Keep motion inside the illustration and preserve the weather cues in a still frame.
+Keep the dawn sky on the finder. Each resort has its own silhouette, drawn from the terrain of the ski area or a familiar view from its slopes. Frame the crest and distinctive details like Whistler's red gondolas together, even on a phone. Use the shared rock, facet, slope and ice colors so the mountain follows the light.
+
+The light, clouds and precipitation belong to the selected elevation **now**, not the selected forecast day. Leave the ridge unlit when the weather is unknown. Keep motion inside the illustration and preserve the weather cues in a still frame.
 
 Read down a column to compare mountains, then across a row to compare days. Tight labels, aligned numbers and a single warm selection make the same information useful at a glance and under close inspection.
 

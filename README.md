@@ -4,11 +4,11 @@ Free & open-source ski resort snow forecasts — an alternative to OpenSnow / Sn
 
 **Live features (MVP):**
 
-- Browse 30+ curated North American ski resorts
+- Browse 128 curated North American ski resorts
 - Compare locally saved favorites using mid-mountain snow totals and timelines on a shared scale
 - 7-day forecast with snow / rain / high / low / feels-like / UV / freezing altitude
 - Toggle between **Base**, **Mid**, and **Top** elevation forecasts
-- See the mountain's current modeled weather and daylight in the animated ridge, even while planning a future day
+- See current modeled weather and daylight over a distinct illustration of each resort, even while planning a future day
 - Keep the selected day's snow, snowfall timing and temperatures in view while exploring the hourly charts
 - Switch between calendar day and ski day snowfall windows
 - Review the past 14 days of mid-mountain snowfall
@@ -45,6 +45,12 @@ bun run build
 bun run preview
 ```
 
+## Mountain artwork
+
+Each resort has its own illustrated skyline. Some show the ski face, others a landmark skiers see from the slopes: Mount Rainier at Crystal Mountain, Mount Shuksan at Mt. Baker, and the two sides of Fitzsimmons Creek at Whistler Blackcomb. These are winter illustrations, not webcams or snow-cover measurements.
+
+To add or reframe a view, edit `scripts/resort-views.ts` and run `bun run draw:resorts`. The script samples public elevation tiles, projects the terrain, exaggerates relief for small screens and traces the shaded faces as SVG paths. Commit the resulting `src/resources/images/resort-ridges.svg`. Tiles are cached in `node_modules/.cache/pow-terrain` for repeat runs. Neither the app nor its normal build requests terrain tiles. Illustration coordinates do not affect weather requests.
+
 ## How Snowfall is Calculated
 
 Pow.fyi doesn't just show raw API numbers — it runs a multi-step accuracy pipeline to produce snowfall estimates competitive with paid services:
@@ -70,6 +76,8 @@ US snowfall forecasts are cross-referenced with the **[National Weather Service 
 > swap in an alternative provider.
 
 Resort metadata is curated from public sources (elevations, coordinates, facility counts).
+
+Mountain illustrations use [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) ([source credits](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)). United States 3DEP and global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey. Canadian terrain contains information licensed under the [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada). ArcticDEM terrain data DEMs were created from DigitalGlobe, Inc., imagery and funded under National Science Foundation awards 1043681, 1559691, and 1542736.
 
 ## Roadmap
 

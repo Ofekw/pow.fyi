@@ -190,7 +190,10 @@ export function ResortPage() {
         <div className="container">
           <div className="resort-page__navigation">
             <Link to="/" className="resort-page__back">← All Resorts</Link>
-            <ResortSky forecast={!loading && !error && forecast?.resort.slug === resort.slug ? bandData : undefined} />
+            <ResortSky
+              resort={resort}
+              forecast={!loading && !error && forecast?.resort.slug === resort.slug ? bandData : undefined}
+            />
             {forecast && (
               <span className="resort-page__last-refreshed">
                 <span>Updated </span>{fmtDate(forecast.fetchedAt, { hour: 'numeric', minute: '2-digit' })}

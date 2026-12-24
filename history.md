@@ -1157,3 +1157,18 @@ Skiers can see what the models indicate right now without confusing a snowy day 
 ### Key files affected
 - `openmeteo.ts`, `modelAverage.ts`, `types.ts` and `resortSky.ts` request current conditions with the existing forecast and use the matching local forecast hour if the current reading is unavailable or out of date.
 - `ResortPage`, `ResortSky` and `alpenglow.svg` share the peaks and lift across the different skies. These are model estimates, not on-site observations.
+
+## Individual resort skylines
+
+### What changed
+All 128 resorts now have distinct terrain-based illustrations beneath the existing weather animation. The finder keeps its dawn scene, and the illustrations load independently of the forecast.
+
+### Why
+Skiers can recognize a familiar place by its skyline, from the two peaks and gondolas at Whistler Blackcomb to the views of Rainier at Crystal and Shuksan at Mt. Baker.
+
+### Key files affected
+- `scripts/resort-views.ts` and `scripts/draw-resorts.ts` frame, shade and trace terrain into `resort-ridges.svg` without changing forecast locations.
+- `ResortPage`, `ResortSky` and `alpenglow.svg` layer the selected ridge, lift and trees with day, night and precipitation. `Layout` includes terrain credits.
+
+### Follow-up notes
+- Add a view and run `bun run draw:resorts` when adding a resort. The normal build uses the checked-in SVG and needs no terrain service.
