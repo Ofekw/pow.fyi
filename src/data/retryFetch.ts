@@ -3,6 +3,8 @@ interface RetryFetchOptions {
   baseDelayMs?: number;
   maxDelayMs?: number;
   label?: string;
+  /** Pace each network attempt, including retries, but not cache hits. */
+  beforeRequest?: () => Promise<void>;
   /** Cache TTL in ms. Default 5 min. Set to 0 to disable caching. */
   cacheTtlMs?: number;
 }
@@ -175,10 +177,13 @@ export async function fetchJSONWithRetry<T>(
     let lastError: Error | null = null;
 
     for (let attempt = 0; attempt <= maxRetries; attempt++) {
+      if (options.beforeRequest) await options.beforeRequest();
+      init?.signal?.throwIfAborted();
       let res: Response;
       try {
         res = await fetch(url, init);
       } catch (error) {
+        if (init?.signal?.aborted) throw error;
         lastError = error instanceof Error ? error : new Error(`${label} request failed`);
         if (attempt === maxRetries) throw lastError;
         await sleep(retryDelayMs(attempt, baseDelayMs, maxDelayMs, null));

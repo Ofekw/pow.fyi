@@ -1172,3 +1172,25 @@ Skiers can recognize a familiar place by its skyline, from the two peaks and gon
 
 ### Follow-up notes
 - Add a view and run `bun run draw:resorts` when adding a resort. The normal build uses the checked-in SVG and needs no terrain service.
+
+## Forecast numbers in the static resort pages
+
+### What changed
+Each static resort page and JSON record now includes Pow.fyi's own 7-day mid-mountain forecast and the time it was fetched. The deploy workflow fetches the forecasts before building, and also runs every 6 hours to refresh them.
+
+### Why
+Open-Meteo's robots.txt blocks Claude's fetch tool, so agents could read the resort pages but not the forecasts they link to (issue #96). This trades some freshness for numbers that agents can read.
+
+### Key files affected
+- `scripts/forecasts.ts`, `package.json` — fetch forecasts through the app's multi-model and snowfall code
+- `scripts/build-catalog.ts` — writes them into the resort HTML and JSON
+- `.github/workflows/azure-static-web-apps-witty-pebble-0e18ab910.yml` — forecast step and 6-hour schedule
+- `public/llms.txt` — tells agents where the numbers are
+
+### Follow-up notes
+- Only mid-mountain is fetched, to stay well inside Open-Meteo's free daily limit (384 requests per run).
+- If a fetch fails, the build reuses the live site's numbers when they are under a day old. Otherwise the page keeps only the Open-Meteo links.
+
+### Static forecast validation and refresh follow-up
+- `scripts/forecasts.ts` now uses the same timestamp index as `src/utils/modelAverage.ts` to check every published hour and day. Missing precipitation, humidity or wind no longer becomes a zero in a published estimate.
+- The refresh overlaps up to eight resorts so one hanging model cannot stall the catalog. `src/data/openmeteo.ts` and `src/data/retryFetch.ts` cancel timed-out requests and share the static build's pacing across attempts, including retries and `best_match`.
