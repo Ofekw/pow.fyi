@@ -5,7 +5,7 @@
  * Shows key conditions (temp, snow, rain, wind, freezing level) across
  * all three elevation bands for an at-a-glance comparison.
  */
-import type { BandForecast, DailyMetrics, HourlyMetrics } from '@/types';
+import type { BandForecast, DailyMetrics, ElevationBand, HourlyMetrics } from '@/types';
 import { Snowflake, CloudRain, Wind, Droplets, Thermometer, Layers } from 'lucide-react';
 import { WeatherIcon } from '@/components/icons';
 import { useUnits } from '@/context/UnitsContext';
@@ -25,6 +25,7 @@ interface Props {
   };
   /** Index of the selected day within the daily array */
   selectedDayIdx: number;
+  selectedBand?: ElevationBand;
   /** Elevations in meters */
   elevations: { base: number; mid: number; top: number };
   attributionMode?: SnowAttributionMode;
@@ -41,6 +42,7 @@ interface BandRow {
 export function ConditionsSummary({
   bands,
   selectedDayIdx,
+  selectedBand,
   elevations,
   attributionMode = 'calendar',
 }: Props) {
@@ -83,7 +85,7 @@ export function ConditionsSummary({
 
   return (
     <div className="conditions-summary" role="table" aria-label="Conditions by elevation">
-      <div className="conditions-summary__table">
+      <div className="conditions-summary__table" data-selected-band={selectedBand}>
         {/* Header row */}
         <div className="conditions-summary__row conditions-summary__row--header" role="row">
           <div className="conditions-summary__cell conditions-summary__cell--label" role="columnheader">
@@ -144,7 +146,7 @@ export function ConditionsSummary({
             <div key={row.label} className="conditions-summary__cell" role="cell">
               {row.daily ? (
                 <span className={`conditions-summary__snow ${row.displayedSnowfall > 0 ? 'has-snow' : ''}`}>
-                  {row.displayedSnowfall > 0 ? fmtSnow(row.displayedSnowfall, snow) : '—'}
+                  {fmtSnow(row.displayedSnowfall, snow)}
                 </span>
               ) : '—'}
             </div>
@@ -160,7 +162,7 @@ export function ConditionsSummary({
             <div key={row.label} className="conditions-summary__cell" role="cell">
               {row.daily ? (
                 <span className="conditions-summary__rain">
-                  {row.daily.rainSum > 0 ? fmtPrecip(row.daily.rainSum) : '—'}
+                  {fmtPrecip(row.daily.rainSum)}
                 </span>
               ) : '—'}
             </div>

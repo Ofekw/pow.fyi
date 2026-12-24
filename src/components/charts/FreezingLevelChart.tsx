@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import type { EChartsOption } from 'echarts';
+import type { EChartsOption, LineSeriesOption } from 'echarts';
 import type { HourlyMetrics } from '@/types';
 import { useUnits } from '@/context/UnitsContext';
 import { useTimezone } from '@/context/TimezoneContext';
@@ -35,7 +35,7 @@ export function FreezingLevelChart({ hourly, resortElevation }: Props) {
     );
 
     const legendItems = ['Freezing Level'];
-    const series: Record<string, unknown>[] = [
+    const series: LineSeriesOption[] = [
       {
         name: 'Freezing Level',
         type: 'line',
@@ -47,8 +47,8 @@ export function FreezingLevelChart({ hourly, resortElevation }: Props) {
             type: 'linear',
             x: 0, y: 0, x2: 0, y2: 1,
             colorStops: [
-              { offset: 0, color: 'rgba(34, 211, 238, 0.25)' },
-              { offset: 1, color: 'rgba(34, 211, 238, 0.02)' },
+              { offset: 0, color: 'rgba(140, 219, 239, 0.25)' },
+              { offset: 1, color: 'rgba(140, 219, 239, 0.02)' },
             ],
           },
         },
@@ -72,35 +72,18 @@ export function FreezingLevelChart({ hourly, resortElevation }: Props) {
         lineStyle: { color: COLORS.tempHigh, width: 1.5, type: 'dashed' },
         symbol: 'none',
         smooth: false,
-        tooltip: { show: false },
+        tooltip: { trigger: 'none' },
       });
     }
 
     return {
       tooltip: makeTooltip({
-        formatter(params: unknown) {
-          const items = Array.isArray(params) ? params as Array<{ value: number; axisValueLabel: string; marker: string; seriesName: string }> : [];
-          const first = items[0];
-          if (!first) return '';
-          let html = `<div style="font-weight:600;margin-bottom:4px">${first.axisValueLabel}</div>`;
-          for (const item of items) {
-            // Skip resort elevation from tooltip (it's constant / already in legend)
-            if (typeof item.seriesName === 'string' && item.seriesName.startsWith('Resort Elev')) continue;
-            html += `<div>${item.marker} ${item.seriesName}: <strong>${item.value.toLocaleString()} ${elev}</strong></div>`;
-          }
-          return html;
-        },
+        valueFormatter: (value) => typeof value === 'number' ? `${value.toLocaleString()} ${elev}` : '—',
       }),
-      legend: makeLegend(legendItems, { bottom: 0 }),
-      grid: makeGrid({ bottom: 44, left: 56 }),
-      xAxis: [makeCategoryAxis(times)],
-      yAxis: [
-        makeValueAxis({
-          name: elev,
-          nameLocation: 'middle',
-          nameGap: 44,
-        }),
-      ],
+      legend: makeLegend(legendItems),
+      grid: makeGrid({ bottom: 72, left: 50, right: 16 }),
+      xAxis: [makeCategoryAxis(times, 'hour')],
+      yAxis: [makeValueAxis({ name: elev })],
       series,
     };
   }, [hourly, isImperial, elev, fmtDate, resortElevation]);

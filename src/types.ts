@@ -53,8 +53,10 @@ export interface HourlyMetrics {
   snowfall: number;
   /** % probability */
   precipitationProbability: number;
-  /** WMO weather code */
-  weatherCode: number;
+  /** WMO weather code, or null if no model reported one */
+  weatherCode: number | null;
+  /** Daylight at the mountain, not at the viewer's location */
+  isDay?: boolean;
   /** km/h */
   windSpeed: number;
   /** ° */
@@ -103,6 +105,7 @@ export interface DailyMetrics {
 export interface BandForecast {
   band: ElevationBand;
   elevation: number;
+  current?: { time: string; weatherCode: number; isDay: boolean };
   hourly: HourlyMetrics[];
   daily: DailyMetrics[];
 }

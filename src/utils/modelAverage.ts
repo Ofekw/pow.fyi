@@ -53,7 +53,8 @@ export interface RawHourly {
   rain: number[];
   snowfall: number[];
   precipitation_probability: number[];
-  weather_code: number[];
+  weather_code: (number | null)[];
+  is_day?: (number | null)[];
   wind_speed_10m: number[];
   wind_direction_10m: number[];
   wind_gusts_10m: number[];
@@ -121,6 +122,7 @@ export function averageHourlyArrays(models: RawHourly[]): RawHourly {
     snowfall: [],
     precipitation_probability: [],
     weather_code: [],
+    is_day: [],
     wind_speed_10m: [],
     wind_direction_10m: [],
     wind_gusts_10m: [],
@@ -138,6 +140,7 @@ export function averageHourlyArrays(models: RawHourly[]): RawHourly {
     const snowfalls: number[] = [];
     const precipProbs: number[] = [];
     const wcodes: number[] = [];
+    let daylight: number | null = null;
     const winds: number[] = [];
     const windDirs: number[] = [];
     const gusts: number[] = [];
@@ -156,6 +159,9 @@ export function averageHourlyArrays(models: RawHourly[]): RawHourly {
       pushNum(snowfalls, model.snowfall[idx]);
       pushNum(precipProbs, model.precipitation_probability[idx]);
       pushNum(wcodes, model.weather_code[idx]);
+      // Daylight is astronomical, so any available model for this hour suffices.
+      const isDay = model.is_day?.[idx];
+      if (isDay === 0 || isDay === 1) daylight ??= isDay;
       pushNum(winds, model.wind_speed_10m[idx]);
       pushNum(windDirs, model.wind_direction_10m[idx]);
       pushNum(gusts, model.wind_gusts_10m[idx]);
@@ -172,7 +178,8 @@ export function averageHourlyArrays(models: RawHourly[]): RawHourly {
     out.rain.push(r2(median(rains)));
     out.snowfall.push(r2(median(snowfalls)));
     out.precipitation_probability.push(r2(mean(precipProbs)));
-    out.weather_code.push(mode(wcodes));
+    out.weather_code.push(wcodes.length ? mode(wcodes) : null);
+    out.is_day!.push(daylight);
     out.wind_speed_10m.push(r2(mean(winds)));
     out.wind_direction_10m.push(r2(meanAngle(windDirs)));
     out.wind_gusts_10m.push(r2(mean(gusts)));
@@ -309,7 +316,7 @@ export function blendWithNWS(
 /* ── small helpers ─────────────────────────────── */
 
 /** Mode (most common value). Ties go to the first occurrence. */
-function mode(values: number[]): number {
+export function mode(values: number[]): number {
   if (values.length === 0) return 0;
   const counts = new Map<number, number>();
   let best = values[0]!;

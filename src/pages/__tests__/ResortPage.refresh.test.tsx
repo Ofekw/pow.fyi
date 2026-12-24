@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterAll, mock } from 'bun:test';
+import { describe, it, expect, beforeEach, afterAll, mock, spyOn } from 'bun:test';
 import { act, screen, waitFor, render } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
@@ -7,7 +7,9 @@ import { UnitsProvider } from '@/context/UnitsContext';
 import { TimezoneProvider, useTimezone } from '@/context/TimezoneContext';
 import { SnowAttributionProvider } from '@/context/SnowAttributionContext';
 import { ShareProvider } from '@/context/ShareContext';
-import type { BandForecast, DailyMetrics } from '@/types';
+import { getResortBySlug } from '@/data/resorts';
+import * as dateKey from '@/utils/dateKey';
+import type { BandForecast, DailyMetrics, ResortForecast } from '@/types';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const calls: string[] = [];
@@ -52,14 +54,14 @@ const fetchForecastMock = mock<(...args: unknown[]) => Promise<BandForecast>>(()
 });
 const refetchMock = mock(() => { calls.push('forecast'); });
 
-mock.module('@/utils/dateKey', () => ({ todayIsoInTimezone: () => today }));
+spyOn(dateKey, 'todayIsoInTimezone').mockImplementation(() => today);
 mock.module('@/data/openmeteo', () => ({
   fetchForecast: fetchForecastMock,
   fetchHistorical: mock(() => Promise.resolve([])),
 }));
-function makeForecast(firstDay: string) {
+function makeForecast(firstDay: string): ResortForecast {
   return {
-    resort: null,
+    resort: getResortBySlug('crystal-mountain-wa')!,
     fetchedAt: `${firstDay}T15:00:00.000Z`,
     base: makeBand('base', firstDay, 7),
     mid: makeBand('mid', firstDay, 7),
