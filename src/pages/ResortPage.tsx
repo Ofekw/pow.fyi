@@ -82,7 +82,7 @@ export function ResortPage() {
     // refetches when the user toggles the elevation band picker.  The recent
     // snowfall history is a rough reference, so mid-elevation is an acceptable
     // approximation regardless of the selected band.
-    fetchForecast(resort.lat, resort.lon, resort.elevation.mid, 'mid', 1, 14, tz, fresh)
+    fetchForecast(resort.lat, resort.lon, resort.elevation.mid, 'mid', 1, 14, tz, undefined, fresh)
       .then((result) => {
         if (!cancelled) {
           const today = todayIsoInTimezone(tz);

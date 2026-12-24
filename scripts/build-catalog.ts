@@ -1,5 +1,7 @@
 import { RESORTS } from '../src/data/resorts';
 import type { Resort } from '../src/types';
+import { cmToIn, fmtTemp } from '../src/utils/weather';
+import { FORECASTS_FILE, type StaticForecast } from './forecasts';
 
 const origin = 'https://pow.fyi';
 const escape = Bun.escapeHTML;
@@ -17,7 +19,31 @@ function forecast(resort: Resort, elevation: number) {
   return `https://api.open-meteo.com/v1/forecast?${params}`;
 }
 
-export function buildCatalog(template: string, resorts: Resort[]) {
+function forecastTable({ fetchedAt, days }: StaticForecast, midElevation: number) {
+  const total = days.reduce((sum, day) => sum + day.snowfallCm, 0);
+  return `<h2>Pow.fyi daily forecast</h2>
+      <p>Mid-mountain (${midElevation} m), fetched ${escape(fetchedAt)}. Dates are local to the resort.
+      Don’t rely on it if it was fetched more than a day ago.</p>
+      <p>Total snowfall, ${escape(days[0]!.date)} to ${escape(days.at(-1)!.date)}: ${cmToIn(total).toFixed(1)} in (${total.toFixed(1)} cm)</p>
+      <table>
+      <tr><th>Date</th><th>Weather</th><th>Snowfall</th><th>Rain</th><th>Low</th><th>High</th><th>Max wind</th></tr>
+      ${days.map(day => `<tr>${[
+        day.date,
+        day.weather,
+        `${cmToIn(day.snowfallCm).toFixed(1)} in (${day.snowfallCm.toFixed(1)} cm)`,
+        `${day.rainMm} mm`,
+        `${fmtTemp(day.temperatureMinC)} (${fmtTemp(day.temperatureMinC, 'C')})`,
+        `${fmtTemp(day.temperatureMaxC)} (${fmtTemp(day.temperatureMaxC, 'C')})`,
+        `${Math.round(day.windSpeedMaxKmh)} km/h`,
+      ].map(cell => `<td>${escape(cell)}</td>`).join('')}</tr>`).join('\n')}
+      </table>`;
+}
+
+export function buildCatalog(
+  template: string,
+  resorts: Resort[],
+  forecasts: Record<string, StaticForecast> = {},
+) {
   const files = new Map<string, string>();
   const directory = resorts.map(({ slug, name, region, country }) => ({
     slug, name, region, country,
@@ -42,6 +68,7 @@ ${[`${origin}/`, ...directory.map(r => r.url)].map(url => `<url><loc>${url}</loc
 
   for (const resort of resorts) {
     const { slug, name, region, country, elevation, website, camsUrl } = resort;
+    const latest = forecasts[slug];
     const bands = ['base', 'mid', 'top'] as const;
     const openMeteo = {
       base: forecast(resort, elevation.base),
@@ -49,7 +76,7 @@ ${[`${origin}/`, ...directory.map(r => r.url)].map(url => `<url><loc>${url}</loc
       top: forecast(resort, elevation.top),
     };
     files.set(`resort/${slug}.json`, JSON.stringify({
-      ...resort, elevationUnit: 'm', verticalDropUnit: 'm', openMeteo,
+      ...resort, elevationUnit: 'm', verticalDropUnit: 'm', forecast: latest, openMeteo,
     }, null, 2));
     const title = escape(`${name} — ${region}, ${country}`);
     const html = page(`<a href="/">All resorts</a>
@@ -58,9 +85,10 @@ ${[`${origin}/`, ...directory.map(r => r.url)].map(url => `<url><loc>${url}</loc
       <p><a href="/resort/${slug}.json">Resort data (JSON)</a>
       ${website ? `<a href="${escape(website)}">Official resort website</a>` : ''}
       ${camsUrl ? `<a href="${escape(camsUrl)}">Mountain cameras</a>` : ''}</p>
+      ${latest ? forecastTable(latest, elevation.mid) : ''}
       <h2>Live Open-Meteo forecasts (JSON)</h2>
       <p>14 past days and 7 forecast days in local time. Snow in cm, rain in mm, temperature in °C.
-      These are model estimates, not observations or Pow.fyi’s blended forecast. Enable JavaScript for the blend.</p>
+      These are model estimates, not observations or Pow.fyi’s blended forecast. Enable JavaScript for the live blend.</p>
       <ul>${bands.map(band =>
         `<li><a href="${escape(openMeteo[band])}">${band} (${elevation[band]} m)</a></li>`
       ).join('\n')}</ul>`);
@@ -72,7 +100,9 @@ ${[`${origin}/`, ...directory.map(r => r.url)].map(url => `<url><loc>${url}</loc
 
 if (import.meta.main) {
   const template = await Bun.file('dist/index.html').text();
-  for (const [path, content] of buildCatalog(template, RESORTS)) {
+  const saved = Bun.file(FORECASTS_FILE);
+  const forecasts = await saved.exists() ? await saved.json() : {};
+  for (const [path, content] of buildCatalog(template, RESORTS, forecasts)) {
     await Bun.write(`dist/${path}`, content);
   }
 }

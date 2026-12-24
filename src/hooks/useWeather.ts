@@ -56,9 +56,9 @@ export function useForecast(resort: Resort | undefined): UseForecastResult {
 
       // Fetch multi-model forecasts for all 3 bands in parallel
       const [base, mid, top] = await Promise.all([
-        fetchMultiModelForecast(resort.lat, resort.lon, resort.elevation.base, 'base', models, 7, 0, tz, fresh),
-        fetchMultiModelForecast(resort.lat, resort.lon, resort.elevation.mid, 'mid', models, 7, 0, tz, fresh),
-        fetchMultiModelForecast(resort.lat, resort.lon, resort.elevation.top, 'top', models, 7, 0, tz, fresh),
+        fetchMultiModelForecast(resort.lat, resort.lon, resort.elevation.base, 'base', models, 7, 0, tz, undefined, fresh),
+        fetchMultiModelForecast(resort.lat, resort.lon, resort.elevation.mid, 'mid', models, 7, 0, tz, undefined, fresh),
+        fetchMultiModelForecast(resort.lat, resort.lon, resort.elevation.top, 'top', models, 7, 0, tz, undefined, fresh),
       ]);
 
       // For US resorts, fetch NWS snowfall and blend (non-blocking)

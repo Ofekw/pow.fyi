@@ -25,9 +25,36 @@ function qs(params: Record<string, string | number | boolean>): string {
     .join('&');
 }
 
+interface FetchOptions {
+  maxRetries?: number;
+  /** Stop waiting for a request after this long, retries included. */
+  timeoutMs?: number;
+  beforeRequest?: () => Promise<void>;
+  /** Receives each raw response. The mapped result can't show missing values. */
+  onModelData?: (data: OMForecastResponse) => void;
+}
+
 /** `fresh` asks the service worker for current data instead of its cached copy. */
-async function fetchJSON<T>(url: string, fresh = false): Promise<T> {
-  return fetchJSONWithRetry<T>(url, fresh ? { cache: 'reload' } : undefined, { label: 'Open-Meteo' });
+async function fetchJSON<T>(
+  url: string,
+  { maxRetries, timeoutMs, beforeRequest }: FetchOptions = {},
+  fresh = false,
+): Promise<T> {
+  const options = { label: 'Open-Meteo', maxRetries, beforeRequest };
+  const init: RequestInit | undefined = fresh ? { cache: 'reload' } : undefined;
+  if (timeoutMs === undefined) return fetchJSONWithRetry<T>(url, init, options);
+
+  const controller = new AbortController();
+  const request = fetchJSONWithRetry<T>(url, { ...init, signal: controller.signal }, options);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      const error = new Error('Open-Meteo request timed out');
+      controller.abort(error);
+      reject(error);
+    }, timeoutMs);
+  });
+  return Promise.race([request, timeout]).finally(() => clearTimeout(timer));
 }
 
 /* ── Forecast ───────────────────────────────────── */
@@ -234,6 +261,7 @@ export async function fetchForecast(
   forecastDays: number = 7,
   pastDays: number = 0,
   timezone: string = 'auto',
+  options: FetchOptions = {},
   fresh: boolean = false,
 ): Promise<BandForecast> {
   const params: Record<string, string | number | boolean> = {
@@ -249,7 +277,8 @@ export async function fetchForecast(
   if (pastDays > 0) params.past_days = pastDays;
   const url = `${BASE}/forecast?${qs(params)}`;
 
-  const data = await fetchJSON<OMForecastResponse>(url, fresh);
+  const data = await fetchJSON<OMForecastResponse>(url, options, fresh);
+  options.onModelData?.(data);
   return mapForecast([data], band, elevation);
 }
 
@@ -269,6 +298,7 @@ export async function fetchMultiModelForecast(
   forecastDays: number = 7,
   pastDays: number = 0,
   timezone: string = 'auto',
+  options: FetchOptions = {},
   fresh: boolean = false,
 ): Promise<BandForecast> {
   // Fire all model fetches in parallel; collect successes
@@ -287,7 +317,7 @@ export async function fetchMultiModelForecast(
       };
       if (pastDays > 0) params.past_days = pastDays;
       const url = `${BASE}/forecast?${qs(params)}`;
-      return fetchJSON<OMForecastResponse>(url, fresh);
+      return fetchJSON<OMForecastResponse>(url, options, fresh);
     }),
   );
 
@@ -298,10 +328,11 @@ export async function fetchMultiModelForecast(
       ),
     )
     .map((r) => r.value);
+  successful.forEach((data) => options.onModelData?.(data));
 
   // If no model succeeded, fall back to the default best_match call
   if (successful.length === 0) {
-    return fetchForecast(lat, lon, elevation, band, forecastDays, pastDays, timezone, fresh);
+    return fetchForecast(lat, lon, elevation, band, forecastDays, pastDays, timezone, options, fresh);
   }
 
   return mapForecast(successful, band, elevation);

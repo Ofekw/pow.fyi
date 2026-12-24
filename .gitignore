@@ -8,3 +8,4 @@ screenshots/
 *.tsbuildinfo
 package-lock.json
 bun.lockb
+.static-forecasts.json
