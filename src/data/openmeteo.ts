@@ -29,20 +29,27 @@ interface FetchOptions {
   maxRetries?: number;
   /** Stop waiting for a request after this long, retries included. */
   timeoutMs?: number;
+  beforeRequest?: () => Promise<void>;
   /** Receives each raw response. The mapped result can't show missing values. */
   onModelData?: (data: OMForecastResponse) => void;
 }
 
 async function fetchJSON<T>(
   url: string,
-  { maxRetries, timeoutMs }: FetchOptions = {},
+  { maxRetries, timeoutMs, beforeRequest }: FetchOptions = {},
 ): Promise<T> {
-  const request = fetchJSONWithRetry<T>(url, undefined, { label: 'Open-Meteo', maxRetries });
-  if (timeoutMs === undefined) return request;
+  const options = { label: 'Open-Meteo', maxRetries, beforeRequest };
+  if (timeoutMs === undefined) return fetchJSONWithRetry<T>(url, undefined, options);
 
+  const controller = new AbortController();
+  const request = fetchJSONWithRetry<T>(url, { signal: controller.signal }, options);
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error('Open-Meteo request timed out')), timeoutMs);
+    timer = setTimeout(() => {
+      const error = new Error('Open-Meteo request timed out');
+      controller.abort(error);
+      reject(error);
+    }, timeoutMs);
   });
   return Promise.race([request, timeout]).finally(() => clearTimeout(timer));
 }

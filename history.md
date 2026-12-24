@@ -1146,3 +1146,7 @@ Open-Meteo's robots.txt blocks Claude's fetch tool, so agents could read the res
 ### Follow-up notes
 - Only mid-mountain is fetched, to stay well inside Open-Meteo's free daily limit (384 requests per run).
 - If a fetch fails, the build reuses the live site's numbers when they are under a day old. Otherwise the page keeps only the Open-Meteo links.
+
+### Static forecast validation and refresh follow-up
+- `scripts/forecasts.ts` now uses the same timestamp index as `src/utils/modelAverage.ts` to check every published hour and day. Missing precipitation, humidity or wind no longer becomes a zero in a published estimate.
+- The refresh overlaps up to eight resorts so one hanging model cannot stall the catalog. `src/data/openmeteo.ts` and `src/data/retryFetch.ts` cancel timed-out requests and share the static build's pacing across attempts, including retries and `best_match`.

@@ -1,8 +1,8 @@
-import { describe, expect, it, mock, spyOn } from 'bun:test';
+import { describe, expect, it, jest, mock, spyOn } from 'bun:test';
 import type { fetchMultiModelForecast, OMForecastResponse } from '../src/data/openmeteo';
-import { getResortBySlug } from '../src/data/resorts';
+import { getResortBySlug, RESORTS } from '../src/data/resorts';
 import { clearFetchCache } from '../src/data/retryFetch';
-import type { BandForecast, DailyMetrics, HourlyMetrics } from '../src/types';
+import type { BandForecast, DailyMetrics, HourlyMetrics, Resort } from '../src/types';
 import { buildCatalog } from './build-catalog';
 import { fetchPublishedForecast, fetchStaticForecast, fetchStaticForecasts } from './forecasts';
 
@@ -38,12 +38,44 @@ const fetchComplete = (async (...args) => {
   return band;
 }) as typeof fetchMultiModelForecast;
 
+type ModelReply = (model: string, signal?: AbortSignal | null) => Response | Promise<Response>;
+
 /** Answers each Open-Meteo request by its `models` parameter. */
-function stubModels(reply: (model: string) => Response | Promise<Response>) {
+function stubModels(reply: ModelReply) {
   clearFetchCache();
-  return spyOn(globalThis, 'fetch').mockImplementation((async (url: string) => (
-    reply(new URL(url).searchParams.get('models') ?? 'best_match')
+  return spyOn(globalThis, 'fetch').mockImplementation((async (url: string, init?: RequestInit) => (
+    reply(new URL(url).searchParams.get('models') ?? 'best_match', init?.signal)
   )) as unknown as typeof fetch);
+}
+
+async function forecastFrom(first: OMForecastResponse, others = first) {
+  const fetchSpy = stubModels((model) => Response.json(model === 'gfs_seamless' ? first : others));
+  try {
+    return await fetchStaticForecast(vail);
+  } finally {
+    fetchSpy.mockRestore();
+  }
+}
+
+async function fetchWithClock(resorts: Resort[], reply: ModelReply) {
+  const realSetImmediate = setImmediate;
+  jest.useFakeTimers();
+  const start = Date.now();
+  const fetchSpy = stubModels(reply);
+  try {
+    const pending = fetchStaticForecasts(resorts);
+    // Flush request promises between clock ticks so healthy models finish immediately.
+    for (;;) {
+      await new Promise<void>((resolve) => realSetImmediate(resolve));
+      if (!jest.getTimerCount()) break;
+      jest.advanceTimersToNextTimer();
+    }
+    return { forecasts: await pending, elapsed: Date.now() - start };
+  } finally {
+    fetchSpy.mockRestore();
+    clearFetchCache();
+    jest.useRealTimers();
+  }
 }
 
 describe('static forecasts', () => {
@@ -91,6 +123,43 @@ describe('static forecasts', () => {
     }
   });
 
+  it('checks hours and days beyond the first model horizon', async () => {
+    const short = structuredClone(raw);
+    for (const values of Object.values(short.hourly)) values.length = 48;
+    for (const values of Object.values(short.daily)) values.length = 2;
+    expect((await forecastFrom(short, raw)).days).toHaveLength(7);
+
+    const missingHour = structuredClone(raw);
+    (missingHour.hourly.precipitation as Array<number | null>)[100] = null;
+    await expect(forecastFrom(short, missingHour)).rejects.toThrow('incomplete');
+
+    const missingDay = structuredClone(raw);
+    (missingDay.daily.temperature_2m_max as Array<number | null>)[6] = null;
+    await expect(forecastFrom(short, missingDay)).rejects.toThrow('incomplete');
+  });
+
+  it('matches precipitation by hour, not by array position', async () => {
+    const first = structuredClone(raw);
+    (first.hourly.precipitation as Array<number | null>)[100] = null;
+    const shifted = structuredClone(first);
+    for (const values of Object.values(shifted.hourly)) values.shift();
+    await expect(forecastFrom(first, shifted)).rejects.toThrow('incomplete');
+
+    // The same index now refers to two different hours, each covered by the other model.
+    shifted.hourly.precipitation[99] = raw.hourly.precipitation[100]!;
+    (shifted.hourly.precipitation as Array<number | null>)[100] = null;
+    expect((await forecastFrom(first, shifted)).days).toHaveLength(7);
+  });
+
+  for (const key of ['relative_humidity_2m', 'wind_speed_10m'] as const) {
+    it(`requires at least one measurement of ${key} for each hour`, async () => {
+      const gap = structuredClone(raw);
+      (gap.hourly[key] as Array<number | null>)[100] = null;
+      await expect(forecastFrom(gap)).rejects.toThrow('incomplete');
+      expect((await forecastFrom(gap, raw)).days).toHaveLength(7);
+    });
+  }
+
   it('uses the remaining models when one is down or hangs', async () => {
     const replies = [() => new Response('', { status: 400 }), () => new Promise<never>(() => {})];
     for (const reply of replies) {
@@ -128,6 +197,41 @@ describe('static forecasts', () => {
     const fetchBand = mock(fetchComplete);
     expect(await fetchStaticForecasts([vail, alta], { budgetMs: 0, fetchBand })).toEqual({});
     expect(fetchBand).not.toHaveBeenCalled();
+  });
+
+  it('paces the whole catalog within six minutes even when one model always hangs', async () => {
+    const starts: number[] = [];
+    let active = 0;
+    let peak = 0;
+    const { forecasts, elapsed } = await fetchWithClock(RESORTS, (model, signal) => {
+      if (model !== 'gfs_seamless') return Response.json(raw);
+      starts.push(Date.now());
+      peak = Math.max(peak, ++active);
+      return new Promise<never>((_, reject) => {
+        signal?.addEventListener('abort', () => {
+          active--;
+          reject(signal.reason);
+        });
+      });
+    });
+    expect(Object.keys(forecasts)).toHaveLength(RESORTS.length);
+    expect(elapsed).toBeLessThanOrEqual(6 * 60_000);
+    expect(starts).toHaveLength(RESORTS.length);
+    expect(starts.every((t, i) => i === 0 || t - starts[i - 1]! >= 1000)).toBe(true);
+    expect(peak).toBeLessThanOrEqual(8);
+    expect(active).toBe(0);
+  });
+
+  it('paces retries and best_match requests across resorts', async () => {
+    const starts: number[] = [];
+    const { forecasts } = await fetchWithClock([vail, alta], (model) => {
+      starts.push(Date.now());
+      return model === 'best_match' ? Response.json(raw) : new Response('', { status: 503 });
+    });
+    expect(Object.keys(forecasts)).toHaveLength(2);
+    expect(starts.length).toBeGreaterThan(8); // Three named models and best_match, plus retries
+    // Each 25-variable request can count as 2.5 of the 600 calls per minute.
+    expect(starts.every((t, i) => i === 0 || t - starts[i - 1]! >= 250)).toBe(true);
   });
 
   it('reuses a published forecast only while it is recent and usable', async () => {

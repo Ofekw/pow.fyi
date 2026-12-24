@@ -77,6 +77,20 @@ export interface RawDaily {
   wind_gusts_10m_max: number[];
 }
 
+/** Align models by timestamp even when their start times or horizons differ. */
+export function indexModelTimes(models: { time: string[] }[]) {
+  const timeSet = new Set<string>();
+  const modelTimeIndex: Map<string, number>[] = models.map((m) => {
+    const idx = new Map<string, number>();
+    m.time.forEach((t, i) => {
+      idx.set(t, i);
+      timeSet.add(t);
+    });
+    return idx;
+  });
+  return { times: [...timeSet].sort(), modelTimeIndex };
+}
+
 /* ── hourly averaging ──────────────────────────── */
 
 /**
@@ -93,19 +107,7 @@ export function averageHourlyArrays(models: RawHourly[]): RawHourly {
   if (models.length === 0) throw new Error('No model data to average');
   if (models.length === 1) return models[0]!;
 
-  // Build index: time → model index → row index
-  const timeSet = new Set<string>();
-  const modelTimeIndex: Map<string, number>[] = models.map((m) => {
-    const idx = new Map<string, number>();
-    m.time.forEach((t, i) => {
-      idx.set(t, i);
-      timeSet.add(t);
-    });
-    return idx;
-  });
-
-  // Sorted union of all time steps
-  const times = [...timeSet].sort();
+  const { times, modelTimeIndex } = indexModelTimes(models);
 
   // Check if any models provide snow_depth
   const hasSnowDepth = models.some((m) => m.snow_depth && m.snow_depth.length > 0);
@@ -198,17 +200,7 @@ export function averageDailyArrays(models: RawDaily[]): RawDaily {
   if (models.length === 0) throw new Error('No model data to average');
   if (models.length === 1) return models[0]!;
 
-  const timeSet = new Set<string>();
-  const modelTimeIndex: Map<string, number>[] = models.map((m) => {
-    const idx = new Map<string, number>();
-    m.time.forEach((t, i) => {
-      idx.set(t, i);
-      timeSet.add(t);
-    });
-    return idx;
-  });
-
-  const times = [...timeSet].sort();
+  const { times, modelTimeIndex } = indexModelTimes(models);
 
   const out: RawDaily = {
     time: times,
