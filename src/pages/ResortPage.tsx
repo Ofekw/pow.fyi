@@ -76,6 +76,7 @@ export function ResortPage() {
     prevRefreshCountRef.current = refreshCount;
     if (!resort) return;
     let cancelled = false;
+    // Keep the last successful history on Refresh, but not across resorts or timezones.
     if (!fresh) setRecentDays([]);
     setHistLoading(true);
     // Always fetch recent days at mid elevation — this avoids unnecessary
@@ -89,7 +90,9 @@ export function ResortPage() {
           setRecentDays(result.daily.filter((d) => d.date < today));
         }
       })
-      .catch(() => { if (!cancelled) setRecentDays([]); })
+      .catch((error) => {
+        if (!cancelled) console.warn('Failed to load recent snowfall', error);
+      })
       .finally(() => { if (!cancelled) setHistLoading(false); });
     return () => { cancelled = true; };
   }, [resort, tz, refreshCount]);

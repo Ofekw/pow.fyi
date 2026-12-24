@@ -172,6 +172,23 @@ describe('ResortPage refresh', () => {
     expect(container.querySelector('.snow-timeline [title*="No data"]')).toBeNull();
   });
 
+  it('keeps the timeline and recent snowfall chart when a refresh fails', async () => {
+    const { container } = renderPage();
+    expect(await screen.findByTestId('last-recent-day')).toHaveTextContent('2026-12-20');
+    const labels = pastLabels(container);
+    expect(labels).toHaveLength(7);
+
+    const refresh = Promise.withResolvers<BandForecast>();
+    fetchForecastMock.mockReturnValueOnce(refresh.promise);
+    await userEvent.click(screen.getByText('Refresh'));
+    expect(screen.getByText('Loading history…')).toBeInTheDocument();
+    expect(pastLabels(container)).toEqual(labels);
+    await act(async () => { refresh.reject(new Error('Open-Meteo HTTP 429')); });
+
+    expect(pastLabels(container)).toEqual(labels);
+    expect(screen.getByTestId('last-recent-day')).toHaveTextContent('2026-12-20');
+  });
+
   it.each(['resort', 'timezone'])('uses the normal cache for a %s change after Refresh', async (change) => {
     localStorage.setItem('pow_tz', 'UTC');
     fetchForecastMock.mockClear();
