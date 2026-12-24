@@ -1,9 +1,10 @@
 import { describe, it, expect, beforeEach, afterAll, mock } from 'bun:test';
 import { act, screen, waitFor, render } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { Routes, Route, MemoryRouter } from 'react-router-dom';
+import type { ReactNode } from 'react';
+import { Link, Routes, Route, MemoryRouter } from 'react-router-dom';
 import { UnitsProvider } from '@/context/UnitsContext';
-import { TimezoneProvider } from '@/context/TimezoneContext';
+import { TimezoneProvider, useTimezone } from '@/context/TimezoneContext';
 import { SnowAttributionProvider } from '@/context/SnowAttributionContext';
 import { ShareProvider } from '@/context/ShareContext';
 import type { BandForecast, DailyMetrics } from '@/types';
@@ -94,6 +95,11 @@ mock.module('@/components/charts/UVIndexChart', () => ({ UVIndexChart: () => <di
 
 const { ResortPage } = await import('@/pages/ResortPage');
 
+function ChangeTimezone() {
+  const { setTz } = useTimezone();
+  return <button onClick={() => setTz('America/Denver')}>Change timezone</button>;
+}
+
 describe('ResortPage refresh', () => {
   beforeEach(() => {
     localStorage.clear();
@@ -106,13 +112,14 @@ describe('ResortPage refresh', () => {
     mock.restore();
   });
 
-  function renderPage() {
+  function renderPage(controls?: ReactNode) {
     return render(
       <UnitsProvider>
         <TimezoneProvider>
           <ShareProvider>
             <SnowAttributionProvider>
               <MemoryRouter initialEntries={['/resort/crystal-mountain-wa']}>
+                {controls}
                 <Routes>
                   <Route path="/resort/:slug" element={<ResortPage />} />
                 </Routes>
@@ -161,6 +168,22 @@ describe('ResortPage refresh', () => {
     expect(fetchForecastMock.mock.lastCall?.at(-1)).toBe(true);
     expect(pastLabels(container)).toEqual(['Wed', 'Thu', 'Fri', 'Sat', 'Sun', 'Mon', 'Tue']);
     expect(container.querySelector('.snow-timeline [title*="No data"]')).toBeNull();
+  });
+
+  it.each(['resort', 'timezone'])('uses the normal cache for a %s change after Refresh', async (change) => {
+    localStorage.setItem('pow_tz', 'UTC');
+    fetchForecastMock.mockClear();
+    const user = userEvent.setup();
+    renderPage(
+      change === 'resort' ? <Link to="/resort/vail-co">Change resort</Link> : <ChangeTimezone />,
+    );
+
+    await user.click(screen.getByText('Refresh'));
+    await user.click(screen.getByText(`Change ${change}`));
+    await user.click(screen.getByText('Refresh'));
+
+    const freshFlags = fetchForecastMock.mock.calls.map((args) => args.at(-1));
+    expect(freshFlags).toEqual([false, true, false, true]);
   });
 
   it('does not repeat days when recent days arrive before the new forecast', async () => {

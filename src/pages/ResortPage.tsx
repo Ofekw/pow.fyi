@@ -108,6 +108,7 @@ export function ResortPage() {
 
   // Bumped on every manual refresh so the recent-days fetch below re-runs too.
   const [refreshCount, setRefreshCount] = useState(0);
+  const prevRefreshCountRef = useRef(refreshCount);
 
   const handleRefresh = useCallback(() => {
     refetch();
@@ -162,6 +163,8 @@ export function ResortPage() {
   const [histLoading, setHistLoading] = useState(false);
 
   useEffect(() => {
+    const fresh = refreshCount !== prevRefreshCountRef.current;
+    prevRefreshCountRef.current = refreshCount;
     if (!resort) return;
     let cancelled = false;
     setHistLoading(true);
@@ -169,7 +172,7 @@ export function ResortPage() {
     // refetches when the user toggles the elevation band picker.  The recent
     // snowfall history is a rough reference, so mid-elevation is an acceptable
     // approximation regardless of the selected band.
-    fetchForecast(resort.lat, resort.lon, resort.elevation.mid, 'mid', 1, 14, tz, refreshCount > 0)
+    fetchForecast(resort.lat, resort.lon, resort.elevation.mid, 'mid', 1, 14, tz, fresh)
       .then((result) => {
         if (!cancelled) {
           const today = todayIsoInTimezone(tz);
