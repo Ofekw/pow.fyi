@@ -1,0 +1,46 @@
+.resort-comparison { margin-top: 16px; }
+.resort-comparison__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-text);
+  font-weight: 620;
+}
+.resort-comparison__toggle:hover { border-color: var(--color-accent); color: var(--color-accent); }
+.resort-comparison__search { max-width: 510px; margin-top: 12px; }
+.resort-comparison__results {
+  --columns: minmax(0, 1.25fr) minmax(94px, .5fr) minmax(100px, .5fr) minmax(232px, 1.4fr) minmax(128px, .75fr) 18px;
+  --column-gap: clamp(14px, 2vw, 28px);
+  margin-top: 24px;
+}
+.resort-comparison__heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.resort-comparison__heading h2 { font-size: 1.25rem; }
+.resort-comparison__columns {
+  display: grid;
+  grid-template-columns: var(--columns);
+  column-gap: var(--column-gap);
+  align-items: center;
+  padding: 10px 12px;
+  text-align: center;
+  font-size: .875rem;
+  color: var(--color-text-muted);
+  background: var(--color-surface);
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+}
+.resort-comparison__columns > span:first-child { padding-left: 36px; text-align: left; }
+.resort-comparison__columns > span:nth-child(3) { color: var(--color-accent); }
+@media (max-width: 939px) {
+  .resort-comparison__columns { display: none; }
+  .resort-comparison__results .fav-card:first-child { border-top: 1px solid var(--color-border); }
+}
