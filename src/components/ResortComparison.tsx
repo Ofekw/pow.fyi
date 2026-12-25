@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import { WeatherIcon } from '@/components/icons';
-import { RESORTS, getResortBySlug } from '@/data/resorts';
+import { RESORTS, getNearbyResorts, getResortBySlug } from '@/data/resorts';
 import { useForecast } from '@/hooks/useWeather';
 import { useFavorites } from '@/hooks/useFavorites';
 import { useUnits } from '@/context/UnitsContext';
@@ -125,7 +125,12 @@ export function ResortComparison({ resort, data, band, selectedDate, refreshCoun
   const others = slugs.flatMap((slug) => getResortBySlug(slug) ?? []);
   const full = others.length + 1 >= MAX_COMPARED_RESORTS;
   const available = RESORTS.filter((r) => r.slug !== resort.slug && !slugs.includes(r.slug));
+  const nearby = getNearbyResorts(resort.lat, resort.lon, 6)
+    .filter((r) => r.slug !== resort.slug)
+    .slice(0, 5)
+    .filter((r) => !slugs.includes(r.slug));
   const groups = [
+    { label: 'Nearby', resorts: nearby },
     { label: 'Favorites', resorts: available.filter((r) => favorites.some((f) => f.slug === r.slug)) },
     ...REGIONS.map((region) => ({ label: region, resorts: available.filter((r) => r.region === region) })),
   ].filter((group) => group.resorts.length > 0);

@@ -1237,3 +1237,4 @@ Skiers can weigh nearby or favorite mountains without opening each page (issue #
 
 ### Follow-up notes
 - The picked resorts are not saved; leaving or reloading the page clears them.
+- The picker suggests the five closest resorts to the current resort before favorites and regions.
