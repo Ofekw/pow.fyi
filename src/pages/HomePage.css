@@ -295,3 +295,9 @@
     height: 250px;
   }
 }
+
+.home__compare-link {
+  display: inline-block;
+  margin-top: 16px;
+  font-weight: 650;
+}
