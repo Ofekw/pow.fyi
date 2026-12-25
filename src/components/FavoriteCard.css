@@ -43,6 +43,8 @@
   place-items: center;
 }
 .fav-card__fav:hover svg { fill: transparent; }
+.fav-card__fav--inactive { color: var(--color-text-muted); }
+.fav-card__fav--inactive:hover { color: var(--color-warning); }
 .fav-card__arrow { grid-area: arrow; color: var(--color-text-muted); }
 .fav-card__past, .fav-card__next, .fav-card__tomorrow {
   display: flex;

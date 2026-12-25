@@ -14,6 +14,7 @@ import { ResortSky } from '@/components/ResortSky';
 import { SnowWindowToggle } from '@/components/SnowWindowToggle';
 import { SnowTimeline } from '@/components/SnowTimeline';
 import { ConditionsSummary } from '@/components/ConditionsSummary';
+import { ResortComparison } from '@/components/ResortComparison';
 import { useShare } from '@/context/ShareContext';
 import { useSnowAttribution } from '@/context/SnowAttributionContext';
 import { DailyForecastChart } from '@/components/charts/DailyForecastChart';
@@ -256,6 +257,7 @@ export function ResortPage() {
               </>
             )}
           </p>
+          <ResortComparison key={resort.slug} resort={resort} isFav={isFav} onToggleFavorite={toggleFav} />
         </div>
       </header>
 

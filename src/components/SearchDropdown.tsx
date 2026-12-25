@@ -12,9 +12,12 @@ interface Props {
   onQueryChange: (q: string) => void;
   isFav: (slug: string) => boolean;
   onToggleFavorite: (slug: string) => void;
+  onSelect?: (slug: string) => void;
+  excludeSlug?: string;
+  autoFocus?: boolean;
 }
 
-export function SearchDropdown({ query, onQueryChange, isFav, onToggleFavorite }: Props) {
+export function SearchDropdown({ query, onQueryChange, isFav, onToggleFavorite, onSelect, excludeSlug, autoFocus }: Props) {
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
   const [nearbyResorts, setNearbyResorts] = useState<Resort[] | null>(null);
@@ -25,14 +28,15 @@ export function SearchDropdown({ query, onQueryChange, isFav, onToggleFavorite }
   const navigate = useNavigate();
 
   const trimmed = query.trim();
-  const matches = trimmed ? searchResorts(trimmed) : [];
+  const matches = trimmed ? searchResorts(trimmed).filter((resort) => resort.slug !== excludeSlug) : [];
   const results = matches.slice(0, MAX_RESULTS);
+  const nearbyResults = nearbyResorts?.filter((resort) => resort.slug !== excludeSlug) ?? [];
 
   const showTypingPanel = open && trimmed.length > 0;
   const showNearbyPanel =
     open &&
     trimmed.length === 0 &&
-    (geoLoading || geoError || (nearbyResorts !== null && nearbyResorts.length > 0));
+    (geoLoading || geoError || nearbyResults.length > 0);
   const showPanel = showTypingPanel || showNearbyPanel;
 
   // Close on outside click
@@ -95,9 +99,10 @@ export function SearchDropdown({ query, onQueryChange, isFav, onToggleFavorite }
     (slug: string) => {
       setOpen(false);
       onQueryChange('');
-      navigate(`/resort/${slug}`);
+      if (onSelect) onSelect(slug);
+      else navigate(`/resort/${slug}`);
     },
-    [navigate, onQueryChange],
+    [navigate, onQueryChange, onSelect],
   );
 
   function handleLocationClick() {
@@ -130,7 +135,7 @@ export function SearchDropdown({ query, onQueryChange, isFav, onToggleFavorite }
   function handleKeyDown(e: React.KeyboardEvent) {
     if (!showPanel) return;
 
-    const activeResults = trimmed ? results : nearbyResorts ?? [];
+    const activeResults = trimmed ? results : nearbyResults;
 
     if (e.key === 'ArrowDown' && activeResults.length) {
       e.preventDefault();
@@ -205,6 +210,7 @@ export function SearchDropdown({ query, onQueryChange, isFav, onToggleFavorite }
         aria-activedescendant={showPanel && activeIndex >= 0 ? `search-item-${activeIndex}` : undefined}
         role="combobox"
         autoComplete="off"
+        autoFocus={autoFocus}
       />
 
       <button
@@ -240,7 +246,7 @@ export function SearchDropdown({ query, onQueryChange, isFav, onToggleFavorite }
                   <MapPin size={13} />
                   Nearby resorts
                 </div>
-                {renderItems(nearbyResorts!)}
+                {renderItems(nearbyResults)}
               </>
             )
           ) : results.length === 0 ? (

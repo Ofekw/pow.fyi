@@ -1221,3 +1221,14 @@ The manifest and touch link pointed to files missing from the checkout. Azure re
 
 ### Follow-up notes
 Keep the PNGs in `public/` when updating the mark. `scripts/pwa-assets.test.ts` decodes them and, after `bun run build`, checks the published copies and both entry points.
+
+## Resort comparison search
+
+### What changed
+Resort pages can search for another mountain and compare their mid-mountain snowfall summaries and timelines without adding either resort to favorites.
+
+### Why
+Skiers can compare forecasts directly from a resort page without leaving it or changing their saved list.
+
+### Key files affected
+- `ResortPage`, `ResortComparison`, `SearchDropdown` and `FavoriteCard` — reuse the finder search and favorite summaries for an in-page comparison.

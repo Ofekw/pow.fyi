@@ -17,6 +17,7 @@ import './FavoriteCard.css';
 interface Props {
   resort: Resort;
   onToggleFavorite: () => void;
+  isFavorite?: boolean;
   /** Stagger delay in ms to spread API requests across favorites */
   loadDelay?: number;
   /** Called once snow data is loaded, so the parent can sort by these values */
@@ -38,7 +39,7 @@ interface SummaryData extends SnowTotals {
   timelineHourly: HourlyMetrics[];
 }
 
-export function FavoriteCard({ resort, onToggleFavorite, loadDelay = 0, onDataLoaded }: Props) {
+export function FavoriteCard({ resort, onToggleFavorite, isFavorite = true, loadDelay = 0, onDataLoaded }: Props) {
   const [summary, setSummary] = useState<SummaryData | null>(null);
   const [loading, setLoading] = useState(true);
   const { temp, snow, elev } = useUnits();
@@ -151,12 +152,12 @@ export function FavoriteCard({ resort, onToggleFavorite, loadDelay = 0, onDataLo
   return (
     <article className="fav-card">
       <button
-        className="fav-card__fav"
+        className={`fav-card__fav${isFavorite ? '' : ' fav-card__fav--inactive'}`}
         onClick={onToggleFavorite}
-        aria-label={`Remove ${resort.name} from favorites`}
-        title="Remove from favorites"
+        aria-label={`${isFavorite ? 'Remove' : 'Add'} ${resort.name} ${isFavorite ? 'from' : 'to'} favorites`}
+        title={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
       >
-        <Star size={18} fill="currentColor" />
+        <Star size={18} fill={isFavorite ? 'currentColor' : 'none'} />
       </button>
       <Link className="fav-card__link" to={`/resort/${resort.slug}`} aria-label={`${resort.name} forecast`}>
         <div className="fav-card__header">
