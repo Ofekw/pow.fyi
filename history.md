@@ -1221,3 +1221,19 @@ The manifest and touch link pointed to files missing from the checkout. Azure re
 
 ### Follow-up notes
 Keep the PNGs in `public/` when updating the mark. `scripts/pwa-assets.test.ts` decodes them and, after `bun run build`, checks the published copies and both entry points.
+
+## Resort comparison
+
+### What changed
+Resort pages have a "Compare resorts" section for up to 5 resorts: the current one plus 4 picked from a list, with favorites first. It shows 7 days of snowfall and high/low temps and the 7-day snow total. It follows the page's elevation, snow window, units, timezone, selected day and Refresh.
+
+### Why
+Skiers can weigh nearby or favorite mountains without opening each page (issue #4).
+
+### Key files affected
+- `src/components/ResortComparison.tsx` / `.css` — picker and table; each added resort loads through `useForecast`, so its numbers match its own page
+- `src/pages/ResortPage.tsx` — shows the section
+- `src/components/__tests__/ResortComparison.test.tsx`
+
+### Follow-up notes
+- The picked resorts are not saved; leaving or reloading the page clears them.
