@@ -12,6 +12,7 @@ Free & open-source ski resort snow forecasts — an alternative to OpenSnow / Sn
 - Keep the selected day's snow, snowfall timing and temperatures in view while exploring the hourly charts
 - Switch between calendar day and ski day snowfall windows
 - Review the past 14 days of mid-mountain snowfall
+- Compare the 7-day forecast of up to 5 resorts from any resort page
 - Installable PWA — works offline (app shell) and on mobile home screens
 
 ## Install on a phone

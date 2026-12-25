@@ -14,6 +14,7 @@ import { ResortSky } from '@/components/ResortSky';
 import { SnowWindowToggle } from '@/components/SnowWindowToggle';
 import { SnowTimeline } from '@/components/SnowTimeline';
 import { ConditionsSummary } from '@/components/ConditionsSummary';
+import { ResortComparison } from '@/components/ResortComparison';
 import { useShare } from '@/context/ShareContext';
 import { useSnowAttribution } from '@/context/SnowAttributionContext';
 import { DailyForecastChart } from '@/components/charts/DailyForecastChart';
@@ -393,6 +394,20 @@ export function ResortPage() {
               </section>
             </div>
           </>
+        )}
+
+        {bandData && forecast && (
+          <section className="resort-page__section">
+            <h2 className="section-title">Compare resorts <span>— {band.toUpperCase()} forecast</span></h2>
+            <ResortComparison
+              key={resort.slug}
+              resort={resort}
+              data={bandData}
+              band={band}
+              selectedDate={selectedDay?.date}
+              refreshCount={refreshCount}
+            />
+          </section>
         )}
 
         <section className="resort-page__section">
