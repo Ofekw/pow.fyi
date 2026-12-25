@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect, useRef, useCallback, forwardRef } from 'react';
 import { ChevronDown, Star } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { getResortBySlug, haversineKm } from '@/data/resorts';
 import { useFavorites } from '@/hooks/useFavorites';
 import { FavoriteCard, type SnowTotals } from '@/components/FavoriteCard';
@@ -337,6 +338,7 @@ export function HomePage() {
             Free &amp; open-source ski resort forecasts for North America
           </p>
           <SearchDropdown query={query} onQueryChange={setQuery} isFav={isFav} onToggleFavorite={toggle} />
+          <Link className="home__compare-link" to="/compare">Compare detailed forecasts →</Link>
           {!hasFavorites && (
             <p className="home__empty">
               <Star size={17} aria-hidden="true" />

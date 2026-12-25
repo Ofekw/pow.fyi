@@ -1221,3 +1221,17 @@ The manifest and touch link pointed to files missing from the checkout. Azure re
 
 ### Follow-up notes
 Keep the PNGs in `public/` when updating the mark. `scripts/pwa-assets.test.ts` decodes them and, after `bun run build`, checks the published copies and both entry points.
+
+## Desktop forecast comparison
+
+### What changed
+- Added a shareable `/compare` page where up to five searched resorts appear in side-by-side panels. Elevation, forecast day and snow attribution are shared across the panels, which reuse the resort forecast charts and handle loading and errors independently.
+- Added a link from the home page and horizontal scrolling when the panels need more room.
+
+### Why
+Skiers can compare detailed forecasts across mountains without switching between resort pages.
+
+### Key files affected
+- `src/pages/ComparePage.tsx` and `src/pages/ComparePage.css` — selection, forecast panels and responsive layout
+- `src/App.tsx` and `src/pages/HomePage.tsx` — route and entry point
+- `src/pages/__tests__/ComparePage.test.tsx` — selection and URL coverage
