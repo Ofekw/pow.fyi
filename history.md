@@ -1209,3 +1209,15 @@ Past days load separately from the forecast, and Refresh only reloaded the forec
 - `src/sw.ts` — `NetworkFirst` for those requests
 - `src/hooks/useWeather.ts` — a slow refresh can no longer overwrite a resort or timezone picked after it
 - `src/pages/__tests__/ResortPage.refresh.test.tsx`, `src/data/__tests__/retryFetch.reload.test.ts`, `src/hooks/__tests__/useForecast.test.tsx` — regression tests
+
+## Mobile PWA installation
+
+### What changed
+- `public/` now includes 192px and 512px PNGs, a separate 512px maskable icon and a 180px Apple touch icon. They use the mountain and sun from `Layout.tsx` on the app background.
+- `vite.config.ts` declares the padded maskable icon. `index.html` sets the iPhone home screen name and standalone mode for both the finder and resort pages. `public/staticwebapp.config.json` serves the manifest as `application/manifest+json`.
+
+### Why
+The manifest and touch link pointed to files missing from the checkout. Azure returned 404s, and Chrome rejected the install with `no-acceptable-icon`.
+
+### Follow-up notes
+Keep the PNGs in `public/` when updating the mark. `scripts/pwa-assets.test.ts` decodes them and, after `bun run build`, checks the published copies and both entry points.

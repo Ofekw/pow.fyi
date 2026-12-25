@@ -14,6 +14,10 @@ Free & open-source ski resort snow forecasts — an alternative to OpenSnow / Sn
 - Review the past 14 days of mid-mountain snowfall
 - Installable PWA — works offline (app shell) and on mobile home screens
 
+## Install on a phone
+
+Open [Pow.fyi](https://pow.fyi) in **Chrome on Android** and choose **Menu > Add to Home screen > Install**. In **Safari on iPhone**, choose **Share > Add to Home Screen** and leave **Open as Web App** on if shown.
+
 ## Tech Stack
 
 | Layer | Choice |
