@@ -1225,9 +1225,7 @@ Keep the PNGs in `public/` when updating the mark. `scripts/pwa-assets.test.ts` 
 ## Resort comparison
 
 ### What changed
-A Compare button at the top of each resort page opens a search box that starts with the five closest resorts. Up to five resorts, counting the one being viewed, then appear side by side with every graph in the usual order. One day, elevation and snow window applies to all of them. The added resorts are kept in the URL (`?compare=stevens-pass-wa,mt-baker-wa`), so reload, Back and shared links reopen the comparison.
-
-Opening another resort from a resort page now shows the loading state until its own forecast arrives. Before, the previous resort's numbers stayed up under the new name, and remained there if the new forecast failed.
+A Compare button at the top of each resort page opens a search box that starts with the five closest resorts. Up to five resorts, counting the one being viewed, then appear side by side with every graph in the usual order. One day, elevation and snow window applies to all of them, and the day stays on its date when a resort is added or removed. The added resorts are kept in the URL (`?compare=stevens-pass-wa,mt-baker-wa`), so reload, Back and shared links reopen the comparison.
 
 ### Why
 Choosing between nearby mountains meant opening each one in turn and remembering its numbers. Most graphs also scale to their own resort's weather, so the same bar height could mean different amounts of snow (issues #4, #105, #106 and #107).
