@@ -4,6 +4,7 @@
  * Handles: theme registration, responsive resize, loading skeleton,
  * and consistent container styling across all charts.
  */
+import { useRef } from 'react';
 import ReactECharts from 'echarts-for-react';
 import type {
   DataZoomComponentOption,
@@ -56,6 +57,7 @@ export function BaseChart({
   style,
 }: Props) {
   const comparing = useComparison() !== null;
+  const readyChart = useRef<ECharts | null>(null);
 
   return (
     <div
@@ -83,7 +85,12 @@ export function BaseChart({
           notMerge={!comparing}
           replaceMerge={comparing ? 'series' : undefined}
           lazyUpdate
+          // The wrapper starts with a temporary chart, then draws the real one from the latest
+          // option. Updating the temporary one animates the graph twice or, with reduced
+          // motion, leaves it in place: never linked and never resized.
+          shouldSetOption={() => readyChart.current !== null && !readyChart.current.isDisposed()}
           onChartReady={(chart) => {
+            readyChart.current = chart;
             if (group) linkChart(chart, group);
           }}
         />

@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, mock, spyOn } from 'bun:test';
 import { useEffect } from 'react';
+import { waitFor } from '@testing-library/react';
 import * as echarts from 'echarts';
 import * as reactECharts from 'echarts-for-react';
+import ReactEChartsCore from 'echarts-for-react/lib/core';
 import * as baseChart from '@/components/charts/BaseChart';
 import { DailyForecastChart } from '@/components/charts/DailyForecastChart';
 import { HourlyDetailChart } from '@/components/charts/HourlyDetailChart';
@@ -132,6 +134,39 @@ describe('charts of compared resorts', () => {
     const { dataZoom, legend } = drawn[1]!.getOption() as unknown as DrawnOption;
     expect(dataZoom[0]).toMatchObject({ start: 25, end: 50 });
     expect(legend[0]!.selected).toMatchObject({ 'Snow (cm)': false });
+  });
+
+  it('stay linked and on one scale as resorts load and join', async () => {
+    const svgCharts = {
+      ...echarts,
+      init: (...[element, theme, options]: Parameters<typeof echarts.init>) =>
+        echarts.init(element, theme, { ...options, renderer: 'svg', width: 300, height: 340 }),
+    };
+    spyOn(reactECharts, 'default').mockImplementation(((props: reactECharts.EChartsReactProps) =>
+      <ReactEChartsCore {...props} echarts={svgCharts} />) as never);
+    spyOn(window, 'matchMedia').mockReturnValue({ matches: true } as MediaQueryList);
+
+    const panels = (...snowfalls: number[]) => (
+      <ComparisonProvider>
+        {snowfalls.map((snow) => <DailyForecastChart key={snow} daily={[day('2025-01-15', snow)]} />)}
+      </ComparisonProvider>
+    );
+    const { container, rerender } = renderWithProviders(panels(2, 40));
+    const charts = () => [...container.querySelectorAll<HTMLElement>('.echarts-for-react')]
+      .map((element) => echarts.getInstanceByDom(element)!);
+    const drawn = () => charts().map((chart) => chart.getOption() as unknown as DrawnOption);
+    const linked = (count: number) => waitFor(() =>
+      expect(charts().map(({ group }) => group)).toEqual(Array(count).fill('resort-daily')));
+
+    await linked(2);
+    rerender(panels(2, 40, 90));
+    await linked(3);
+    const [first, ...others] = drawn().map(({ yAxis }) => yAxis[0]!.max);
+    expect(first).toBeGreaterThanOrEqual(90);
+    expect(others).toEqual([first, first]);
+
+    charts()[0]!.dispatchAction({ type: 'legendUnSelect', name: 'High °C' });
+    for (const { legend } of drawn()) expect(legend[0]!.selected).toMatchObject({ 'High °C': false });
   });
 });
 
