@@ -31,7 +31,8 @@ interface UseForecastResult {
   forecast: ResortForecast | null;
   loading: boolean;
   error: string | null;
-  refetch: () => void;
+  /** Reload with current data. Pass true to reuse cached responses, such as another resort's. */
+  refetch: (keepCache?: boolean) => void;
 }
 
 export function useForecast(resort: Resort | undefined): UseForecastResult {
@@ -44,11 +45,11 @@ export function useForecast(resort: Resort | undefined): UseForecastResult {
   // overwrite the forecast for a resort or timezone picked after it.
   const latestLoadId = useRef(0);
 
-  const load = useCallback(async (fresh = false) => {
+  const load = useCallback(async (fresh = false, keepCache = false) => {
     if (!resort) return;
     const loadId = ++latestLoadId.current;
     const isLatest = () => loadId === latestLoadId.current;
-    if (fresh) clearFetchCache();
+    if (fresh && !keepCache) clearFetchCache();
     setLoading(true);
     setError(null);
     try {
@@ -95,9 +96,15 @@ export function useForecast(resort: Resort | undefined): UseForecastResult {
     void load();
   }, [load]);
 
-  const refetch = useCallback(() => load(true), [load]);
+  const refetch = useCallback((keepCache?: boolean) => load(true, keepCache), [load]);
 
-  return { forecast, loading, error, refetch };
+  return {
+    // Until another resort's forecast loads, this is still the previous resort's.
+    forecast: forecast?.resort.slug === resort?.slug ? forecast : null,
+    loading,
+    error,
+    refetch,
+  };
 }
 
 /* ── useHistorical ───────────────────────────────── */

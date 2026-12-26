@@ -10,12 +10,31 @@ const MAX_RESULTS = 8;
 interface Props {
   query: string;
   onQueryChange: (q: string) => void;
-  isFav: (slug: string) => boolean;
-  onToggleFavorite: (slug: string) => void;
+  /** Pass both favorite props to show a star on each result. */
+  isFav?: (slug: string) => boolean;
+  onToggleFavorite?: (slug: string) => void;
+  /** Called with the chosen resort. By default, its page opens. */
+  onSelect?: (resort: Resort) => void;
+  /** Listed until the visitor types, in place of resorts near their location. */
+  suggestions?: { label: string; resorts: Resort[] };
+  /** Slugs that are marked as added and can't be chosen again. */
+  added?: string[];
+  label?: string;
+  autoFocus?: boolean;
 }
 
-export function SearchDropdown({ query, onQueryChange, isFav, onToggleFavorite }: Props) {
-  const [open, setOpen] = useState(false);
+export function SearchDropdown({
+  query,
+  onQueryChange,
+  isFav,
+  onToggleFavorite,
+  onSelect,
+  suggestions,
+  added,
+  label = 'Search resorts',
+  autoFocus = false,
+}: Props) {
+  const [open, setOpen] = useState(autoFocus);
   const [activeIndex, setActiveIndex] = useState(-1);
   const [nearbyResorts, setNearbyResorts] = useState<Resort[] | null>(null);
   const [geoLoading, setGeoLoading] = useState(false);
@@ -27,12 +46,12 @@ export function SearchDropdown({ query, onQueryChange, isFav, onToggleFavorite }
   const trimmed = query.trim();
   const matches = trimmed ? searchResorts(trimmed) : [];
   const results = matches.slice(0, MAX_RESULTS);
+  const usesLocation = !suggestions;
+  const nearby = suggestions?.resorts ?? nearbyResorts ?? [];
 
   const showTypingPanel = open && trimmed.length > 0;
   const showNearbyPanel =
-    open &&
-    trimmed.length === 0 &&
-    (geoLoading || geoError || (nearbyResorts !== null && nearbyResorts.length > 0));
+    open && trimmed.length === 0 && (geoLoading || geoError || nearby.length > 0);
   const showPanel = showTypingPanel || showNearbyPanel;
 
   // Close on outside click
@@ -59,6 +78,7 @@ export function SearchDropdown({ query, onQueryChange, isFav, onToggleFavorite }
 
   // Auto-fetch nearby resorts if geolocation permission is already granted
   useEffect(() => {
+    if (!usesLocation) return;
     let cancelled = false;
 
     async function maybeFetchNearby() {
@@ -89,15 +109,17 @@ export function SearchDropdown({ query, onQueryChange, isFav, onToggleFavorite }
 
     maybeFetchNearby();
     return () => { cancelled = true; };
-  }, []);
+  }, [usesLocation]);
 
-  const goToResort = useCallback(
-    (slug: string) => {
+  const chooseResort = useCallback(
+    (resort: Resort) => {
+      if (added?.includes(resort.slug)) return;
       setOpen(false);
       onQueryChange('');
-      navigate(`/resort/${slug}`);
+      if (onSelect) onSelect(resort);
+      else navigate(`/resort/${resort.slug}`);
     },
-    [navigate, onQueryChange],
+    [added, navigate, onQueryChange, onSelect],
   );
 
   function handleLocationClick() {
@@ -130,7 +152,7 @@ export function SearchDropdown({ query, onQueryChange, isFav, onToggleFavorite }
   function handleKeyDown(e: React.KeyboardEvent) {
     if (!showPanel) return;
 
-    const activeResults = trimmed ? results : nearbyResorts ?? [];
+    const activeResults = trimmed ? results : nearby;
 
     if (e.key === 'ArrowDown' && activeResults.length) {
       e.preventDefault();
@@ -140,7 +162,7 @@ export function SearchDropdown({ query, onQueryChange, isFav, onToggleFavorite }
       setActiveIndex((i) => (i > 0 ? i - 1 : activeResults.length - 1));
     } else if (e.key === 'Enter' && activeIndex >= 0 && activeResults[activeIndex]) {
       e.preventDefault();
-      goToResort(activeResults[activeIndex].slug);
+      chooseResort(activeResults[activeIndex]);
     } else if (e.key === 'Escape') {
       setOpen(false);
       inputRef.current?.blur();
@@ -156,7 +178,8 @@ export function SearchDropdown({ query, onQueryChange, isFav, onToggleFavorite }
         role="option"
         data-active={i === activeIndex}
         aria-selected={i === activeIndex}
-        onClick={() => goToResort(resort.slug)}
+        aria-disabled={added?.includes(resort.slug) || undefined}
+        onClick={() => chooseResort(resort)}
       >
         <Mountain size={16} className="search-dropdown__item-icon" />
         <div className="search-dropdown__item-text">
@@ -165,21 +188,24 @@ export function SearchDropdown({ query, onQueryChange, isFav, onToggleFavorite }
             {resort.region}, {resort.country}
           </span>
         </div>
-        <button
-          className={`search-dropdown__fav ${isFav(resort.slug) ? 'active' : ''}`}
-          onClick={(e) => {
-            e.stopPropagation();
-            onToggleFavorite(resort.slug);
-          }}
-          aria-label={
-            isFav(resort.slug)
-              ? `Remove ${resort.name} from favorites`
-              : `Add ${resort.name} to favorites`
-          }
-          title={isFav(resort.slug) ? 'Remove from favorites' : 'Add to favorites'}
-        >
-          <Star size={16} fill={isFav(resort.slug) ? 'currentColor' : 'none'} />
-        </button>
+        {added?.includes(resort.slug) && <span className="search-dropdown__added">Added</span>}
+        {isFav && onToggleFavorite && (
+          <button
+            className={`search-dropdown__fav ${isFav(resort.slug) ? 'active' : ''}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggleFavorite(resort.slug);
+            }}
+            aria-label={
+              isFav(resort.slug)
+                ? `Remove ${resort.name} from favorites`
+                : `Add ${resort.name} to favorites`
+            }
+            title={isFav(resort.slug) ? 'Remove from favorites' : 'Add to favorites'}
+          >
+            <Star size={16} fill={isFav(resort.slug) ? 'currentColor' : 'none'} />
+          </button>
+        )}
       </div>
     ));
   }
@@ -199,28 +225,31 @@ export function SearchDropdown({ query, onQueryChange, isFav, onToggleFavorite }
         }}
         onFocus={() => setOpen(true)}
         onKeyDown={handleKeyDown}
-        aria-label="Search resorts"
+        aria-label={label}
         aria-expanded={showPanel}
         aria-controls="search-dropdown-panel"
         aria-activedescendant={showPanel && activeIndex >= 0 ? `search-item-${activeIndex}` : undefined}
         role="combobox"
         autoComplete="off"
+        autoFocus={autoFocus}
       />
 
-      <button
-        className={`search-dropdown__location-btn ${nearbyResorts !== null ? 'active' : ''}`}
-        onClick={handleLocationClick}
-        aria-label="Show nearby resorts"
-        title="Show nearby resorts"
-        aria-busy={geoLoading}
-      >
-        {geoLoading ? (
-          <Loader size={16} className="search-dropdown__loading-icon" />
-        ) : (
-          <MapPin size={16} fill={nearbyResorts !== null ? 'currentColor' : 'none'} />
-        )}
-        Nearby
-      </button>
+      {usesLocation && (
+        <button
+          className={`search-dropdown__location-btn ${nearbyResorts !== null ? 'active' : ''}`}
+          onClick={handleLocationClick}
+          aria-label="Show nearby resorts"
+          title="Show nearby resorts"
+          aria-busy={geoLoading}
+        >
+          {geoLoading ? (
+            <Loader size={16} className="search-dropdown__loading-icon" />
+          ) : (
+            <MapPin size={16} fill={nearbyResorts !== null ? 'currentColor' : 'none'} />
+          )}
+          Nearby
+        </button>
+      )}
 
       {showPanel && (
         <div className="search-dropdown__panel" id="search-dropdown-panel" role="listbox">
@@ -238,9 +267,9 @@ export function SearchDropdown({ query, onQueryChange, isFav, onToggleFavorite }
               <>
                 <div className="search-dropdown__section-header">
                   <MapPin size={13} />
-                  Nearby resorts
+                  {suggestions?.label ?? 'Nearby resorts'}
                 </div>
-                {renderItems(nearbyResorts!)}
+                {renderItems(nearby)}
               </>
             )
           ) : results.length === 0 ? (

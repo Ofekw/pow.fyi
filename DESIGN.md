@@ -175,7 +175,7 @@ Light from the ridge becomes a small set of signals on the forecast sheet.
 
 ## Layout
 
-Center a working width (1120px) inside fluid gutters. Use the small steps for keys and labels, medium for row padding, and larger intervals between groups. Equal tracks share a baseline; flexible name columns absorb long place names.
+Center a working width (1120px) inside fluid gutters. Comparing three, four or five resorts widens it to 1400, 1600 or 1800px. Use the small steps for keys and labels, medium for row padding, and larger intervals between groups. Equal tracks share a baseline; flexible name columns absorb long place names.
 
 When shared headings no longer fit (939px and below), label each comparison in place. At phone widths (649px and below), move the mini chart to a full row. Paired plots and the selected reading reflow at 800px; the timeline stacks at 740px. Shorten the sticky bar at 640px, keeping its controls accessible.
 
@@ -203,8 +203,10 @@ Snow window and elevation are radio groups. Brighten labels on hover, fill the c
 ### Comparisons and days
 The linked favorite row gains a slate background on hover; its name and arrow turn blue on hover or focus. Keep the star separate from the link. Day buttons share one strip with equal widths. Stack high and low temperatures on narrow screens. The selected reading repeats the date, elevation, total, keyed periods and temperatures.
 
+On a resort page, compared resorts stand in equal columns split by a thin rule, each at least 224px wide (300px on phones). They keep the single page's section order and line up by date. Columns that don't fit scroll sideways together, while names and selected readings stay in view.
+
 ### Timelines and plots
-Use aligned period bars and named keys even at miniature scale. Compare favorites on one shared scale so the same amount of snow has the same height in every row. On detailed plots, use dashed guides, compact ticks, wrapping legends and full labels in tooltips and zoom handles. Preserve series toggles and zoom. Respect reduced motion for the ridge entrance, scrolling and loading shimmer.
+Use aligned period bars and named keys even at miniature scale. Compare favorites on one shared scale so the same amount of snow has the same height in every row. Compared resorts share a scale on every graph. On detailed plots, use dashed guides, compact ticks, wrapping legends and full labels in tooltips and zoom handles. Preserve series toggles and zoom. Respect reduced motion for the ridge entrance, scrolling and loading shimmer.
 
 ## Do's and Don'ts
 

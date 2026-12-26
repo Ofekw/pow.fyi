@@ -8,6 +8,7 @@
  */
 import { useMemo } from 'react';
 import type { DailyMetrics, HourlyMetrics } from '@/types';
+import { useComparison, useSharedRange } from '@/context/ComparisonContext';
 import { useUnits } from '@/context/UnitsContext';
 import { useTimezone } from '@/context/TimezoneContext';
 import { fmtSnow, cmToIn } from '@/utils/weather';
@@ -17,14 +18,14 @@ import {
   splitSnowAttributionPeriods,
   type SnowAttributionMode,
 } from './snowTimelinePeriods';
-import { fillMissingTimelineDates } from './timelineDates';
+import { fillMissingTimelineDates, type MissingTimelineDay } from './timelineDates';
 import './SnowTimeline.css';
 
 interface Props {
   /** Past days (up to 7, chronological order oldest→newest) */
-  recentDays: DailyMetrics[];
+  recentDays: Array<DailyMetrics | MissingTimelineDay>;
   /** Forecast days (up to 7, chronological order) */
-  forecastDays: DailyMetrics[];
+  forecastDays: Array<DailyMetrics | MissingTimelineDay>;
   /** Hourly forecast data — used to split forecast days into the active attribution periods */
   forecastHourly?: HourlyMetrics[];
   attributionMode?: SnowAttributionMode;
@@ -40,15 +41,12 @@ export function SnowTimeline({
 }: Props) {
   const { snow } = useUnits();
   const { fmtDate } = useTimezone();
+  const comparing = useComparison() !== null;
   const isImperial = snow === 'in';
-  const periodDefs = getSnowAttributionPeriods(attributionMode);
 
-  const { pastBars, todayBar, futureBars, maxSnow, pastTotal, futureTotal } = useMemo(() => {
+  const { pastBars, todayBar, futureBars, localMax, pastTotal, futureTotal } = useMemo(() => {
     // Take last 7 past days
     const past = fillMissingTimelineDates(recentDays.slice(-7), forecastDays[0]?.date).slice(-7);
-    // First forecast day is today; the rest are future
-    const [todayDay] = forecastDays;
-    const future = fillMissingTimelineDates(forecastDays.slice(0, 8)).slice(1, 8);
 
     const toDisplay = (cm: number) =>
       isImperial ? +cmToIn(cm).toFixed(1) : +cm.toFixed(1);
@@ -79,32 +77,39 @@ export function SnowTimeline({
       };
     };
 
-    const todayBar = todayDay
-      ? buildForecastBar(todayDay.date, todayDay.snowfallSum)
-      : null;
-
-    const futureBars = future.map((d) =>
+    // First forecast day is today; the rest are future
+    const forecastBars = fillMissingTimelineDates(forecastDays.slice(0, 8)).slice(0, 8).map((d) =>
       'missing' in d
         ? { date: d.date, snow: null, raw: 0, periods: [] }
         : buildForecastBar(d.date, d.snowfallSum),
     );
+    const [todayBar, ...futureBars] = forecastBars;
 
     // Scale the actual bars, including daily fallbacks when no split is available.
     const allSnow = [
       ...pastBars.flatMap((b) => b.snow === null ? [] : [b.snow]),
-      ...[todayBar, ...futureBars].flatMap((bar) => {
-        if (!bar || bar.snow === null) return [];
+      ...forecastBars.flatMap((bar) => {
+        if (bar.snow === null) return [];
         const values = bar.periods.map((period) => period.snow);
         return values.some((value) => value > 0) ? values : [bar.snow];
       }),
     ];
-    const maxSnow = Math.max(...allSnow, 0.1); // avoid 0 max
+    const localMax = Math.max(...allSnow, 0.1); // avoid 0 max
 
-    const pastTotal = past.reduce((s, d) => s + ('missing' in d ? 0 : d.snowfallSum), 0);
-    const futureTotal = (todayBar?.raw ?? 0) + futureBars.reduce((sum, bar) => sum + bar.raw, 0);
+    const totalOf = (bars: { snow: number | null; raw: number }[]) =>
+      bars.some((bar) => bar.snow !== null) ? bars.reduce((sum, bar) => sum + bar.raw, 0) : null;
 
-    return { pastBars, todayBar, futureBars, maxSnow, pastTotal, futureTotal };
+    return {
+      pastBars,
+      todayBar,
+      futureBars,
+      localMax,
+      pastTotal: totalOf(pastBars),
+      futureTotal: totalOf(forecastBars),
+    };
   }, [recentDays, forecastDays, forecastHourly, attributionMode, isImperial]);
+
+  const maxSnow = useSharedRange('timeline', 0, localMax)?.max ?? localMax;
 
   const fmtDay = (dateStr: string) =>
     fmtDate(dateStr + 'T12:00:00', { weekday: 'short' });
@@ -115,11 +120,15 @@ export function SnowTimeline({
   const unit = isImperial ? '"' : 'cm';
 
   return (
-    <div className="snow-timeline" role="figure" aria-label="Snow timeline showing past and upcoming snowfall">
+    <div
+      className={`snow-timeline${comparing ? ' snow-timeline--stacked' : ''}`}
+      role="figure"
+      aria-label="Snow timeline showing past and upcoming snowfall"
+    >
       <div className="snow-timeline__past">
         <div className="snow-timeline__total snow-timeline__total--past">
           <span className="snow-timeline__total-label">Past 7d</span>
-          <span className="snow-timeline__total-value">{pastBars.length ? fmtSnow(pastTotal, snow) : '—'}</span>
+          <span className="snow-timeline__total-value">{pastTotal === null ? '—' : fmtSnow(pastTotal, snow)}</span>
           <span>Mid-mountain</span>
         </div>
         <div className="snow-timeline__section snow-timeline__section--past">
@@ -150,12 +159,12 @@ export function SnowTimeline({
       <div className="snow-timeline__forecast">
         <div className="snow-timeline__total snow-timeline__total--future">
           <span className="snow-timeline__total-label">Next 7d</span>
-          <span className="snow-timeline__total-value">{todayBar ? fmtSnow(futureTotal, snow) : '—'}</span>
+          <span className="snow-timeline__total-value">{futureTotal === null ? '—' : fmtSnow(futureTotal, snow)}</span>
         </div>
         <div className="snow-timeline__days">
           <div className="snow-timeline__today" aria-label="Today" data-selected={!!todayBar && todayBar.date === selectedDate}>
             <span className="snow-timeline__bar-value snow-timeline__bar-value--today">
-              {todayBar ? todayBar.snow : ''}
+              {todayBar ? todayBar.snow ?? '—' : ''}
             </span>
             {todayBar ? (
               forecastHourly && todayBar.periods.some((period) => period.snow > 0) ? (
@@ -174,7 +183,7 @@ export function SnowTimeline({
                   <div
                     className="snow-timeline__bar snow-timeline__bar--today"
                     style={{
-                      height: `${Math.max((todayBar.snow / maxSnow) * 100, todayBar.snow > 0 ? 4 : 0)}%`,
+                      height: `${Math.max(((todayBar.snow ?? 0) / maxSnow) * 100, (todayBar.snow ?? 0) > 0 ? 4 : 0)}%`,
                     }}
                   />
                 </div>
@@ -231,15 +240,21 @@ export function SnowTimeline({
         </div>
       </div>
 
-      {/* Legend */}
-      <div className="snow-timeline__legend" aria-label="Legend">
-        {periodDefs.map((period) => (
-          <span key={period.key} className="snow-timeline__legend-item" title={period.tooltip}>
-            <span className={`snow-timeline__legend-swatch snow-timeline__legend-swatch--${period.colorClass}`} />
-            {period.shortLabel}
-          </span>
-        ))}
-      </div>
+      {/* Compared resorts share one legend. */}
+      {!comparing && <SnowTimelineLegend attributionMode={attributionMode} />}
+    </div>
+  );
+}
+
+export function SnowTimelineLegend({ attributionMode }: { attributionMode: SnowAttributionMode }) {
+  return (
+    <div className="snow-timeline__legend" aria-label="Legend">
+      {getSnowAttributionPeriods(attributionMode).map((period) => (
+        <span key={period.key} className="snow-timeline__legend-item" title={period.tooltip}>
+          <span className={`snow-timeline__legend-swatch snow-timeline__legend-swatch--${period.colorClass}`} />
+          {period.shortLabel}
+        </span>
+      ))}
     </div>
   );
 }

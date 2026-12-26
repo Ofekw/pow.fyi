@@ -1,0 +1,51 @@
+.compare-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+.compare-picker__button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  /* Taller than the line of text beside it, without making the header taller. */
+  margin-block: -9px;
+  padding-inline: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  font-size: 0.875rem;
+  font-weight: 620;
+  white-space: nowrap;
+}
+.compare-picker__button svg { color: var(--color-accent); }
+.compare-picker__button:is(:hover, [aria-expanded="true"]) { background: var(--color-surface-alt); }
+.compare-picker__button[aria-disabled="true"] {
+  background: none;
+  color: var(--color-text-muted);
+  cursor: not-allowed;
+}
+.compare-picker__button[aria-disabled="true"] svg { color: inherit; }
+.compare-picker__limit {
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+/* Hangs below the line that holds the button, over the page. */
+.compare-picker__search {
+  position: absolute;
+  top: calc(100% + 17px);
+  left: 0;
+  width: min(100%, 480px);
+  isolation: isolate;
+}
+.compare-picker__search .search-dropdown__input { padding-inline-end: 16px; }
+/* Tucked behind the field, so the page doesn't show between the two. */
+.compare-picker__search .search-dropdown__panel {
+  top: calc(100% - 10px);
+  z-index: -1;
+  max-height: min(400px, 60dvh);
+  padding-top: 16px;
+  scroll-padding-top: 16px;
+}

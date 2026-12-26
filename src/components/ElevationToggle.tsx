@@ -6,7 +6,8 @@ import './ElevationToggle.css';
 interface Props {
   value: ElevationBand;
   onChange: (band: ElevationBand) => void;
-  elevations: { base: number; mid: number; top: number };
+  /** Leave out when the choice applies to several resorts. */
+  elevations?: { base: number; mid: number; top: number };
 }
 
 const BANDS: ElevationBand[] = ['base', 'mid', 'top'];
@@ -29,7 +30,7 @@ export function ElevationToggle({ value, onChange, elevations }: Props) {
             onChange={() => onChange(b)}
           />
           <span className="elev-toggle__label">{b.charAt(0).toUpperCase() + b.slice(1)}</span>
-          <span className="elev-toggle__elev">{fmtElevation(elevations[b], elev)}</span>
+          {elevations && <span className="elev-toggle__elev">{fmtElevation(elevations[b], elev)}</span>}
         </label>
       ))}
     </div>

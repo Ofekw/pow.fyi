@@ -23,8 +23,13 @@ export function Layout() {
   const infoRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
+  const shownPath = useRef(pathname);
   useEffect(() => {
-    if (navigationType === 'PUSH') window.scrollTo({ top: 0, behavior: 'instant' });
+    // Adding or removing a compared resort only changes the query, so stay where we are.
+    if (navigationType === 'PUSH' && pathname !== shownPath.current) {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+    shownPath.current = pathname;
     setTzOpen(false);
     setInfoOpen(false);
   }, [pathname, navigationType]);

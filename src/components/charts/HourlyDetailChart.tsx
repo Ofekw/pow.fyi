@@ -2,11 +2,16 @@ import { useMemo } from 'react';
 import type { EChartsOption } from 'echarts';
 import type { HourlyMetrics } from '@/types';
 import { cmToIn } from '@/utils/weather';
+import { useComparison, useSharedRange } from '@/context/ComparisonContext';
 import { useUnits } from '@/context/UnitsContext';
 import { useTimezone } from '@/context/TimezoneContext';
+import type { MissingTimelineHour } from '@/components/timelineDates';
 import { BaseChart } from './BaseChart';
 import {
   COLORS,
+  COMPACT_LEGEND,
+  COMPACT_SIDES,
+  growingAxis,
   makeTooltip,
   makeLegend,
   makeGrid,
@@ -16,38 +21,50 @@ import {
   makeLineSeries,
   makeDashedLineSeries,
   makeDataZoom,
+  plotRows,
+  rangeOf,
+  tidyAxis,
 } from './echarts-theme';
 
 interface Props {
-  hourly: HourlyMetrics[];
+  hourly: Array<HourlyMetrics | MissingTimelineHour>;
 }
 
 export function HourlyDetailChart({ hourly }: Props) {
   const { temp: tempUnit, snow: snowUnit } = useUnits();
   const { fmtDate } = useTimezone();
+  const compact = useComparison()?.compact ?? false;
   const isImperial = tempUnit === 'F';
+
+  const { snowData, rainData, tempData, feelsData, windData, gustsData } = useMemo(() => {
+    const toTemp = (celsius: number) =>
+      isImperial ? Math.round(celsius * 9 / 5 + 32) : Math.round(celsius);
+    const toSpeed = (kmh: number) =>
+      isImperial ? Math.round(kmh * 0.621371) : Math.round(kmh);
+
+    return {
+      snowData: plotRows(hourly, (h) =>
+        isImperial ? +cmToIn(h.snowfall).toFixed(2) : +h.snowfall.toFixed(1),
+      ),
+      rainData: plotRows(hourly, (h) =>
+        isImperial ? +(h.rain / 25.4).toFixed(2) : +(h.rain / 10).toFixed(2),
+      ),
+      tempData: plotRows(hourly, (h) => toTemp(h.temperature)),
+      feelsData: plotRows(hourly, (h) => toTemp(h.apparentTemperature)),
+      windData: plotRows(hourly, (h) => toSpeed(h.windSpeed)),
+      gustsData: plotRows(hourly, (h) => toSpeed(h.windGusts)),
+    };
+  }, [hourly, isImperial]);
+
+  const sharedPrecip = useSharedRange('hourly-precip', 0, rangeOf(snowData, rainData).max);
+  const ownValues = rangeOf(tempData, feelsData, windData, gustsData);
+  const sharedValues = useSharedRange(
+    'hourly-values', Math.min(0, ownValues.min), Math.max(0, ownValues.max),
+  );
 
   const option = useMemo<EChartsOption>(() => {
     const times = hourly.map((h) =>
       fmtDate(h.time, { weekday: 'short', hour: 'numeric' }),
-    );
-    const snowData = hourly.map((h) =>
-      isImperial ? +cmToIn(h.snowfall).toFixed(2) : +h.snowfall.toFixed(1),
-    );
-    const rainData = hourly.map((h) =>
-      isImperial ? +(h.rain / 25.4).toFixed(2) : +(h.rain / 10).toFixed(2),
-    );
-    const tempData = hourly.map((h) =>
-      isImperial ? Math.round(h.temperature * 9 / 5 + 32) : Math.round(h.temperature),
-    );
-    const feelsData = hourly.map((h) =>
-      isImperial ? Math.round(h.apparentTemperature * 9 / 5 + 32) : Math.round(h.apparentTemperature),
-    );
-    const windData = hourly.map((h) =>
-      isImperial ? Math.round(h.windSpeed * 0.621371) : Math.round(h.windSpeed),
-    );
-    const gustsData = hourly.map((h) =>
-      isImperial ? Math.round(h.windGusts * 0.621371) : Math.round(h.windGusts),
     );
 
     const precipLabel = isImperial ? 'in' : snowUnit;
@@ -58,21 +75,20 @@ export function HourlyDetailChart({ hourly }: Props) {
       tooltip: makeTooltip(),
       legend: makeLegend(
         [`Snow (${precipLabel})`, `Rain (${precipLabel})`, `Temp ${tempLabel}`, `Feels ${tempLabel}`, `Wind (${windLabel})`, `Gusts (${windLabel})`],
-        { bottom: 36 },
+        { ...(compact && COMPACT_LEGEND), bottom: 36 },
       ),
-      grid: makeGrid({ bottom: 114 }),
-      dataZoom: makeDataZoom(0),
+      grid: makeGrid(compact ? { ...COMPACT_SIDES, bottom: 134 } : { bottom: 114 }),
+      dataZoom: makeDataZoom(0, !compact),
       xAxis: [makeCategoryAxis(times, 'hour')],
       yAxis: [
         makeValueAxis({
           name: precipLabel,
-          min: 0,
-          max: isImperial ? 1 : 2.5,
-          interval: isImperial ? 0.2 : 0.5,
+          ...growingAxis(isImperial ? 1 : 2.5, isImperial ? 0.2 : 0.5, sharedPrecip?.max),
         }),
         makeValueAxis({
           name: `${tempLabel} / ${windLabel}`,
           position: 'right',
+          ...(sharedValues && tidyAxis(sharedValues)),
           splitLine: { show: false },
         }),
       ],
@@ -87,7 +103,10 @@ export function HourlyDetailChart({ hourly }: Props) {
         }),
       ],
     };
-  }, [hourly, isImperial, tempUnit, snowUnit, fmtDate]);
+  }, [
+    hourly, snowData, rainData, tempData, feelsData, windData, gustsData, sharedPrecip, sharedValues,
+    isImperial, tempUnit, snowUnit, fmtDate, compact,
+  ]);
 
-  return <BaseChart option={option} height={340} group="resort-hourly" />;
+  return <BaseChart option={option} height={compact ? 360 : 340} group="resort-hourly" />;
 }

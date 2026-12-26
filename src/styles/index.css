@@ -148,7 +148,7 @@ select:focus {
 /* ── Utility classes ─────────────────────────────── */
 .container {
   width: 100%;
-  max-width: calc(1120px + var(--gutter) * 2);
+  max-width: calc(var(--page-width, 1120px) + var(--gutter) * 2);
   margin: 0 auto;
   padding-inline: var(--gutter);
 }

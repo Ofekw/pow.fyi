@@ -2,7 +2,7 @@
 version: 1
 slug: "src-pages-resortpage-tsx"
 primary_target: "src/pages/ResortPage.tsx"
-related_targets: ["src/pages/HomePage.tsx","src/components/FavoriteCard.tsx"]
+related_targets: ["src/pages/HomePage.tsx","src/components/FavoriteCard.tsx","src/components/ResortComparison.tsx"]
 ---
 
 # Compare resorts and choose a day
@@ -20,3 +20,9 @@ timeline, day selector, elevation comparison, seven-day overview, hourly
 snow, hourly detail, UV and freezing level, and recent snowfall. Keep every
 graph available in the page, including its legends, scales, tooltips and
 zoom. Put resort facts after the forecast.
+
+A resort page can add up to four more resorts beside it. Keep the same
+graphs in the same order, with one day, elevation and snow window for every
+panel and one scale for each graph. Resort names and their readings for the
+chosen day stay in view. On small screens, scroll the panels sideways instead
+of dropping graphs.

@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'bun:test';
-import { RESORTS, getResortBySlug, searchResorts, haversineKm } from '@/data/resorts';
+import {
+  RESORTS,
+  getNearbyResorts,
+  getResortBySlug,
+  searchResorts,
+  haversineKm,
+} from '@/data/resorts';
 
 describe('resorts data', () => {
   describe('RESORTS', () => {
@@ -62,6 +68,21 @@ describe('resorts data', () => {
       const ab = haversineKm(40.0, -105.0, 39.0, -106.0);
       const ba = haversineKm(39.0, -106.0, 40.0, -105.0);
       expect(Math.abs(ab - ba)).toBeLessThan(0.001);
+    });
+  });
+
+  describe('getNearbyResorts', () => {
+    const vail = getResortBySlug('vail-co')!;
+
+    it('fills the limit with other resorts when some are excluded', () => {
+      expect(getNearbyResorts(vail.lat, vail.lon, 1)).toEqual([vail]);
+
+      const nearby = getNearbyResorts(vail.lat, vail.lon, 5, [vail.slug]);
+      expect(nearby).toHaveLength(5);
+      expect(nearby).not.toContain(vail);
+
+      const distances = nearby.map((r) => haversineKm(vail.lat, vail.lon, r.lat, r.lon));
+      expect(distances).toEqual([...distances].sort((a, b) => a - b));
     });
   });
 

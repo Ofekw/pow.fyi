@@ -4,8 +4,9 @@
  * Favorites pass yesterday, today and the next three days. Future days
  * show period sub-bars when hourly data is available.
  */
-import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import type { DailyMetrics, HourlyMetrics } from '@/types';
+import { ComparisonProvider, useSharedRange } from '@/context/ComparisonContext';
 import { useUnits } from '@/context/UnitsContext';
 import { useTimezone } from '@/context/TimezoneContext';
 import { cmToIn } from '@/utils/weather';
@@ -13,21 +14,9 @@ import { splitDayPeriods, splitSnowAttributionPeriods, type SnowAttributionMode 
 import { fillMissingTimelineDates } from './timelineDates';
 import './MiniSnowTimeline.css';
 
-const ComparisonScale = createContext<{
-  maxSnow: number;
-  register: (snow: number) => () => void;
-} | null>(null);
-
 /** Only the bars currently shown should set the scale, even as favorites load or disappear. */
 export function MiniSnowTimelineGroup({ children }: { children: ReactNode }) {
-  const [peaks, setPeaks] = useState<{ snow: number }[]>([]);
-  const register = useCallback((snow: number) => {
-    const peak = { snow };
-    setPeaks(current => [...current, peak]);
-    return () => setPeaks(current => current.filter(item => item !== peak));
-  }, []);
-  const maxSnow = Math.max(0, ...peaks.map(peak => peak.snow));
-  return <ComparisonScale.Provider value={{ maxSnow, register }}>{children}</ComparisonScale.Provider>;
+  return <ComparisonProvider>{children}</ComparisonProvider>;
 }
 
 interface Props {
@@ -132,10 +121,7 @@ export function MiniSnowTimeline({ pastDays, forecastDays, forecastHourly, attri
     return { pastBars, todayBar, futureBars, localMax: Math.max(...allSnow, 0.1) };
   }, [pastDays, forecastDays, forecastHourly, isImperial, attributionMode]);
 
-  const scale = useContext(ComparisonScale);
-  const register = scale?.register;
-  useLayoutEffect(() => register?.(localMax), [register, localMax]);
-  const maxSnow = Math.max(localMax, scale?.maxSnow ?? 0);
+  const maxSnow = useSharedRange('snow', 0, localMax)?.max ?? localMax;
 
   const fmtDay = (dateStr: string) =>
     fmtDate(dateStr + 'T12:00:00', { weekday: 'short' });

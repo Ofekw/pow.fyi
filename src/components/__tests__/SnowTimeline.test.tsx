@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach } from 'bun:test';
 import { render, screen } from '@testing-library/react';
+import { ComparisonProvider } from '@/context/ComparisonContext';
 import { UnitsProvider } from '@/context/UnitsContext';
 import { TimezoneProvider } from '@/context/TimezoneContext';
 import { SnowTimeline } from '@/components/SnowTimeline';
@@ -309,6 +310,36 @@ describe('SnowTimeline', () => {
     const { container } = renderTimeline(extraPast, forecastDays);
     const pastBars = container.querySelectorAll('.snow-timeline__bar--past');
     expect(pastBars.length).toBe(7);
+  });
+
+  it('draws compared resorts to one scale and marks missing days as unknown', () => {
+    localStorage.setItem('pow_units', 'metric');
+    const { container } = render(
+      <UnitsProvider>
+        <TimezoneProvider>
+          <ComparisonProvider>
+            <SnowTimeline
+              recentDays={[makeDailyMetrics('2025-01-14', 0)]}
+              forecastDays={[makeDailyMetrics('2025-01-15', 20), makeDailyMetrics('2025-01-16', 0)]}
+            />
+            <SnowTimeline
+              recentDays={[{ date: '2025-01-14', missing: true }]}
+              forecastDays={[{ date: '2025-01-15', missing: true }, makeDailyMetrics('2025-01-16', 10)]}
+            />
+          </ComparisonProvider>
+        </TimezoneProvider>
+      </UnitsProvider>,
+    );
+
+    const [snowy, partial] = container.querySelectorAll('.snow-timeline');
+    expect(snowy!.querySelector('.snow-timeline__bar--today')).toHaveStyle({ height: '100%' });
+    expect(partial!.querySelector('.snow-timeline__bar--future')).toHaveStyle({ height: '50%' });
+    expect(partial!.querySelector('.snow-timeline__bar--today')).toHaveStyle({ height: '0%' });
+    const text = (timeline: Element, selector: string) =>
+      [...timeline.querySelectorAll(selector)].map((element) => element.textContent);
+    expect(text(snowy!, '.snow-timeline__bar-value')).toEqual(['0', '20', '0']);
+    expect(text(partial!, '.snow-timeline__bar-value')).toEqual(['—', '—', '10']);
+    expect(text(partial!, '.snow-timeline__total-value')).toEqual(['—', '10.0cm']);
   });
 
   describe('AM/PM/Overnight period sub-bars', () => {

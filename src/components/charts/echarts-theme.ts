@@ -10,6 +10,7 @@ import type {
   YAXisComponentOption,
 } from 'echarts';
 import * as echarts from 'echarts/core';
+import { hasReading } from '@/components/timelineDates';
 
 const FONT = "'Archivo Variable', sans-serif";
 
@@ -123,10 +124,14 @@ export function makeGrid(opts: GridComponentOption = {}): GridComponentOption {
   return { left: 36, right: 36, top: 32, bottom: 58, ...opts };
 }
 
+/** For compared charts too narrow for the usual side margins and legend spacing. */
+export const COMPACT_SIDES: GridComponentOption = { left: 30, right: 32 };
+export const COMPACT_LEGEND: LegendComponentOption = { itemGap: 8, itemWidth: 10 };
+
 // Compact ticks only; tooltips and zoom handles keep the full category.
 export function makeCategoryAxis(
   data: string[],
-  format?: 'day' | 'hour',
+  format?: 'day' | 'compact-day' | 'hour',
 ): XAXisComponentOption {
   return {
     type: 'category',
@@ -135,11 +140,15 @@ export function makeCategoryAxis(
     axisTick: { show: false },
     axisLabel: {
       ...AXIS_LABEL,
-      interval: format === 'day' ? 0 : 'auto',
+      // The short labels fit every day in the narrowest panel, so none should be dropped.
+      hideOverlap: format !== 'compact-day',
+      interval: format === 'day' || format === 'compact-day' ? 0 : 'auto',
       lineHeight: 15,
       margin: 9,
       formatter: (label: string) => {
         if (format === 'day') return label.replace(', ', '\n');
+        // "Thu, 2/15" becomes "Th" above "15".
+        if (format === 'compact-day') return label.replace(/^(\w\w)\w*, \d+\//, '$1\n');
         if (format === 'hour') return label.replace(/^\D+/, '');
         return label;
       },
@@ -166,10 +175,44 @@ export function makeValueAxis(opts: Extract<YAXisComponentOption, { type?: 'valu
   };
 }
 
+/** The usual snow axis, stretched by whole multiples when a compared resort exceeds it. */
+export function growingAxis(max: number, interval: number, peak = 0) {
+  const scale = Math.max(1, Math.ceil(peak / max));
+  return { min: 0, max: max * scale, interval: +(interval * scale).toFixed(2) };
+}
+
+/** Round limits and steps, so 17 to 43 runs from 15 to 45 in fives. */
+export function tidyAxis({ min, max }: { min: number; max: number }) {
+  const top = Math.max(max, min + 1);
+  const rough = (top - min) / 6;
+  const magnitude = 10 ** Math.floor(Math.log10(rough));
+  const interval = [1, 2, 5, 10].map((n) => n * magnitude).find((step) => step >= rough)!;
+  const round = (steps: number) => +(steps * interval).toFixed(6);
+  return {
+    min: round(Math.floor(min / interval)),
+    max: round(Math.ceil(top / interval)),
+    interval: round(1),
+  };
+}
+
+/** One value per row, with a gap where a compared resort has no data for that day or hour. */
+export function plotRows<T extends object>(
+  rows: T[],
+  value: (row: Exclude<T, { missing: true }>) => number,
+): (number | null)[] {
+  return rows.map((row) => (hasReading(row) ? value(row) : null));
+}
+
+/** Lowest and highest reading. Without any, min is above max. */
+export function rangeOf(...lists: (number | null)[][]) {
+  const values = lists.flat().filter((value) => value !== null);
+  return { min: Math.min(...values), max: Math.max(...values) };
+}
+
 /** Standard bar series config */
 export function makeBarSeries(
   name: string,
-  data: number[],
+  data: (number | null)[],
   color: string,
   opts: BarSeriesOption = {},
 ): BarSeriesOption {
@@ -190,7 +233,7 @@ export function makeBarSeries(
 /** Standard line series config */
 export function makeLineSeries(
   name: string,
-  data: number[],
+  data: (number | null)[],
   color: string,
   opts: LineSeriesOption = {},
 ): LineSeriesOption {
@@ -213,7 +256,7 @@ export function makeLineSeries(
 /** Dashed line variant */
 export function makeDashedLineSeries(
   name: string,
-  data: number[],
+  data: (number | null)[],
   color: string,
   opts: LineSeriesOption = {},
 ): LineSeriesOption {
@@ -223,15 +266,20 @@ export function makeDashedLineSeries(
   });
 }
 
-/** Standard dataZoom for slider + inside zoom */
+/**
+ * Standard dataZoom for slider + inside zoom.
+ * Panels narrow enough to scroll sideways leave swipes to the page; the slider still pans.
+ */
 export function makeDataZoom(
   axisIndex: number | number[] = 0,
+  preventDefaultMouseMove = true,
 ): DataZoomComponentOption[] {
   return [
     {
       type: 'inside',
       xAxisIndex: axisIndex,
       filterMode: 'none',
+      preventDefaultMouseMove,
     },
     {
       type: 'slider',

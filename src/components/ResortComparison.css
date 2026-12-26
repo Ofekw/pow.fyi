@@ -1,0 +1,244 @@
+/* Wider than a single resort's page, so that five panels stay readable. */
+:root:has(.comparison[data-panels="3"]) { --page-width: 1400px; }
+:root:has(.comparison[data-panels="4"]) { --page-width: 1600px; }
+:root:has(.comparison[data-panels="5"]) { --page-width: 1800px; }
+
+.comparison {
+  --panel-min: 224px;
+  --panel-pad: 8px;
+}
+
+/* One column per resort. The names, headings and every section share these columns. */
+.comparison__columns {
+  display: grid;
+  grid-template-columns: repeat(var(--panels), minmax(var(--panel-min), 1fr));
+}
+.comparison__columns > * {
+  min-width: 0;
+  padding-inline: var(--panel-pad);
+}
+
+.comparison__bar {
+  position: sticky;
+  top: var(--bar-height);
+  z-index: var(--z-sticky);
+  padding-block: 10px 9px;
+  border-block: 1px solid var(--color-border);
+  background: var(--color-surface-raised);
+  line-height: 1.3;
+}
+.comparison__chosen {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 8px;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+.comparison__chosen a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-block: -8px;
+  padding-block: 8px;
+  color: var(--color-primary);
+  font-size: 1rem;
+  font-weight: 700;
+}
+.comparison__chosen span::first-letter { text-transform: uppercase; }
+
+.comparison__names,
+.comparison__scroller {
+  margin-inline: calc(var(--panel-pad) * -1);
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+}
+.comparison__names {
+  /* Room for the remove buttons and focus rings, which the scrolling would cut off. */
+  margin-block: -8px -3px;
+  padding-block: 8px 3px;
+  list-style: none;
+  scrollbar-width: thin;
+}
+.comparison__names > li {
+  display: grid;
+  grid-template: 1fr 21px / minmax(0, 1fr) auto;
+  gap: 2px 4px;
+}
+.comparison__names > li + li { box-shadow: inset 1px 0 #424c68; }
+.comparison__names a {
+  display: -webkit-box;
+  align-self: start;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--color-text);
+  font-weight: 690;
+  text-wrap: balance;
+}
+.comparison__names button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 36px;
+  margin: -8px -12px -8px 0;
+  border-radius: var(--radius-md);
+  color: var(--color-text-muted);
+}
+.comparison__names button:hover { color: var(--color-text); background: var(--color-surface-alt); }
+.comparison__reading {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 10px;
+  /* One line: the elevation drops out first when there's no room. */
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+.comparison__reading strong { color: var(--color-accent); font-size: 1rem; font-weight: 760; }
+.comparison__names .skeleton { grid-column: 1 / -1; align-self: center; }
+
+.comparison__scroller {
+  container-type: inline-size;
+  /* The names above already show how far across the panels are. */
+  scrollbar-width: none;
+}
+.comparison__sheet {
+  position: relative;
+  isolation: isolate;
+  min-width: calc(var(--panels) * var(--panel-min));
+}
+.comparison__rules {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+.comparison__rules > * + * { border-left: 1px solid var(--color-border); }
+
+/* Stays put while the panels scroll sideways under it. */
+.comparison__heading {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  width: 100cqi;
+  padding: 36px var(--panel-pad) 14px;
+  background: var(--color-bg);
+}
+.comparison__sheet > section { scroll-margin-top: 80px; }
+.comparison__sheet > section:first-of-type .comparison__heading { padding-top: 24px; }
+.comparison__heading .snow-timeline__legend {
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 4px 18px;
+  margin-top: 0;
+}
+
+.comparison__day {
+  width: 100%;
+  min-height: 48px;
+  text-align: left;
+  outline-offset: -2px;
+}
+.comparison__day + .comparison__day { border-top: 1px solid var(--color-border); }
+.comparison__day:hover { background: rgb(158 221 247 / 7%); }
+.comparison__day > span {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: auto 20px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 10px;
+  line-height: 1.25;
+}
+.comparison__day-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 5px;
+  width: 64px;
+  margin-left: -6px;
+  padding: 4px 6px;
+  border-radius: var(--radius-sm);
+  font-weight: 670;
+}
+.comparison__day-label span { color: var(--color-text-muted); font-weight: 490; }
+.comparison__day-snow { color: var(--color-accent); font-size: 1.0625rem; font-weight: 760; }
+.comparison__day-temps { font-size: 0.875rem; text-align: right; }
+.comparison__day-temps span + span { margin-left: 5px; color: var(--color-text-muted); }
+/* "34.0cm -12°C -18°C" doesn't fit on one line. */
+@container (max-width: 250px) {
+  .comparison__day-temps > span { display: block; }
+}
+.comparison__day .skeleton { grid-column: 2 / -1; }
+.comparison__no-day { grid-column: 3; color: var(--color-text-muted); }
+.comparison__day[aria-pressed="true"] { background: rgb(255 172 134 / 10%); }
+.comparison__day[aria-pressed="true"] .comparison__day-label {
+  background: var(--color-primary);
+  color: var(--color-bg);
+}
+.comparison__day[aria-pressed="true"] .comparison__day-label span { color: inherit; }
+
+/* Panels share the rows, so a value that wraps in one keeps the others in line. */
+.comparison__columns:has(.comparison__facts) > div {
+  display: grid;
+  grid-row: span 8;
+  grid-template-rows: subgrid;
+}
+.comparison__columns:has(.comparison__facts) > div > * { grid-row: 1 / -1; }
+.comparison__facts {
+  display: grid;
+  grid-template-rows: subgrid;
+  font-size: 0.9375rem;
+  line-height: 1.35;
+}
+.comparison__facts > div {
+  display: grid;
+  grid-template-columns: 82px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding-block: 6px;
+  border-bottom: 1px solid var(--color-border);
+}
+.comparison__facts dt { color: var(--color-text-muted); font-size: 0.875rem; }
+.comparison__facts dd { font-weight: 570; overflow-wrap: anywhere; }
+.comparison__facts strong { color: var(--chart-snow); font-weight: 710; }
+.comparison__facts a { display: block; }
+.comparison__facts .conditions-summary__gusts { white-space: nowrap; }
+.comparison__weather { display: flex; align-items: center; gap: 7px; }
+
+.comparison .resort-page__week-total { margin-bottom: 8px; }
+.comparison .hourly-snow-chart { margin-top: 0; }
+
+.comparison__failed { flex-wrap: wrap; }
+.comparison__failed button {
+  min-height: 36px;
+  padding-inline: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-text);
+  font-size: 0.875rem;
+  font-weight: 620;
+}
+.comparison__failed button:hover { background: var(--color-surface-alt); }
+
+@media (min-width: 1000px) {
+  .comparison:is([data-panels="2"], [data-panels="3"]) { --panel-pad: 20px; }
+}
+/* On a phone the panels run to the edges of the screen, with the next one in sight. */
+@media (max-width: 640px) {
+  .comparison { --panel-min: 300px; --panel-pad: var(--gutter); }
+  .comparison__heading { padding-top: 28px; }
+  .comparison__names { scrollbar-width: none; }
+}
+@media (max-height: 460px) {
+  .comparison__names > li { grid-template-rows: 1fr; }
+  .comparison__names a { -webkit-line-clamp: 1; }
+  .comparison__reading, .comparison__names .skeleton { display: none; }
+}
