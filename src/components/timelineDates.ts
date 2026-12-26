@@ -46,6 +46,15 @@ export function sharedDates(lists: Array<Array<{ date: string }>>): string[] {
   return [...dates].filter((date) => date >= today).sort();
 }
 
+/**
+ * Where the chosen day is in these dates. A number counts from the first one.
+ * A date that isn't here gives the next one, or the last if there is none.
+ */
+export function dayIndex(dates: string[], day: string | number): number {
+  const index = typeof day === 'number' ? day : dates.filter((date) => date < day).length;
+  return Math.max(0, Math.min(index, dates.length - 1));
+}
+
 /** The days leading up to a date, oldest first. */
 export function datesBefore(date: string, count: number): string[] {
   return Array.from({ length: count }, (_, i) => {

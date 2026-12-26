@@ -60,6 +60,19 @@ describe('useForecast', () => {
     expect(result.current.loading).toBe(false);
   });
 
+  it("has no forecast for a resort that fails to load, not the previous resort's", async () => {
+    const { result, rerender } = renderHook(({ resort }) => useForecast(resort), {
+      wrapper,
+      initialProps: { resort: getResortBySlug('whistler-blackcomb-bc') },
+    });
+    await waitFor(() => expect(result.current.forecast).not.toBeNull());
+
+    fetchMultiModelForecastMock.mockImplementationOnce(() => Promise.reject(new Error('Open-Meteo 500')));
+    rerender({ resort: getResortBySlug('revelstoke-bc') });
+    await waitFor(() => expect(result.current.error).toBe('Open-Meteo 500'));
+    expect(result.current.forecast).toBeNull();
+  });
+
   it('can refetch without discarding the responses other resorts loaded', async () => {
     const fetchMock = spyOn(globalThis, 'fetch').mockImplementation(
       (() => Promise.resolve(Response.json({}))) as unknown as typeof fetch,

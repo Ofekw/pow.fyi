@@ -98,7 +98,13 @@ export function useForecast(resort: Resort | undefined): UseForecastResult {
 
   const refetch = useCallback((keepCache?: boolean) => load(true, keepCache), [load]);
 
-  return { forecast, loading, error, refetch };
+  return {
+    // Until another resort's forecast loads, this is still the previous resort's.
+    forecast: forecast?.resort.slug === resort?.slug ? forecast : null,
+    loading,
+    error,
+    refetch,
+  };
 }
 
 /* ── useHistorical ───────────────────────────────── */

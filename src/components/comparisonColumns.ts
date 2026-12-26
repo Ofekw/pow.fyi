@@ -48,13 +48,18 @@ export function isLoading(data: ResortData | undefined): boolean {
   return !data || data.loading || !(data.forecast || data.error);
 }
 
+/** The forecast days these resorts show together. */
+export function panelDates(panels: ComparedPanel[], band: ElevationBand): string[] {
+  return sharedDates(panels.map(({ data }) => data?.forecast?.[band].daily ?? []));
+}
+
 /** Puts every resort's days on the same dates, so a row or bar is the same day in each panel. */
 export function alignPanels(
   panels: ComparedPanel[],
   band: ElevationBand,
   mode: SnowAttributionMode,
 ): { dates: string[]; panels: AlignedPanel[] } {
-  const dates = sharedDates(panels.map(({ data }) => data?.forecast?.[band].daily ?? []));
+  const dates = panelDates(panels, band);
   const pastDates = dates[0]
     ? datesBefore(dates[0], RECENT_DAYS)
     : sharedDates(panels.map(({ data }) => data?.recentDays ?? []));

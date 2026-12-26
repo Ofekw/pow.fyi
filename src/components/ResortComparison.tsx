@@ -59,8 +59,9 @@ interface Props {
   panels: ComparedPanel[];
   band: ElevationBand;
   onBandChange: (band: ElevationBand) => void;
-  selectedDayIdx: number;
-  onSelectDay: (index: number) => void;
+  /** The chosen day, once a forecast has loaded. */
+  date?: string;
+  onSelectDay: (date: string) => void;
   onRemove: (slug: string) => void;
 }
 
@@ -68,7 +69,7 @@ export function ResortComparison({
   panels,
   band,
   onBandChange,
-  selectedDayIdx,
+  date,
   onSelectDay,
   onRemove,
 }: Props) {
@@ -82,8 +83,7 @@ export function ResortComparison({
 
   const aligned = useMemo(() => alignPanels(panels, band, mode), [panels, band, mode]);
   const { dates } = aligned;
-  const dayIdx = Math.max(0, Math.min(selectedDayIdx, dates.length - 1));
-  const date = dates[dayIdx];
+  const dayIdx = dates.findIndex((day) => day === date);
   const columns = useMemo(
     () => addDayHours(aligned.panels, date, mode),
     [aligned, date, mode],
@@ -233,7 +233,7 @@ export function ResortComparison({
                         type="button"
                         className="comparison__columns comparison__day"
                         aria-pressed={i === dayIdx}
-                        onClick={() => onSelectDay(i)}
+                        onClick={() => onSelectDay(day)}
                       >
                         {columns.map((column, position) => (
                           <span key={column.resort.slug}>

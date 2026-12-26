@@ -10,7 +10,7 @@ import { useFavorites } from '@/hooks/useFavorites';
 import { compareSearch, parseComparedResorts } from '@/utils/compare';
 import { ComparePicker } from '@/components/ComparePicker';
 import { ComparedResortLoader } from '@/components/ComparedResortLoader';
-import { isLoading, type ComparedPanel } from '@/components/comparisonColumns';
+import { isLoading, panelDates, type ComparedPanel } from '@/components/comparisonColumns';
 import { ResortComparison } from '@/components/ResortComparison';
 import { ElevationToggle } from '@/components/ElevationToggle';
 import { DayReading } from '@/components/DayReading';
@@ -37,6 +37,7 @@ import {
   getAttributedSnowfallTotal,
   getSnowAttributionWindowHours,
 } from '@/components/snowTimelinePeriods';
+import { dayIndex } from '@/components/timelineDates';
 import './ResortPage.css';
 
 export function ResortPage() {
@@ -47,7 +48,6 @@ export function ResortPage() {
   const compared = useMemo(() => parseComparedResorts(searchParams, slug ?? ''), [searchParams, slug]);
   const comparedSlugs = compared.map((r) => r.slug);
   const comparing = compared.length > 0;
-  const showCompared = (slugs: string[]) => navigate({ search: compareSearch(searchParams, slugs) });
   const viewed = useResortData(resort);
   const { forecast, loading, error, recentDays, recentLoading, refresh } = viewed;
   const [addedData, setAddedData] = useState<Record<string, ResortData | undefined>>({});
@@ -71,23 +71,33 @@ export function ResortPage() {
   }, [searchParams]);
 
   const [band, setBand] = useState<ElevationBand>(initialBand);
-  const [selectedDayIdx, setSelectedDayIdx] = useState(initialDay);
+  // A link's day counts from the first day shown. A day picked here is a date, because
+  // adding or removing a resort can change which days are shown.
+  const [chosenDay, setChosenDay] = useState<string | number>(initialDay);
   const { mode: snowAttributionMode } = useSnowAttribution();
 
-  // Reset selected day when forecast data is refetched (not on band change).
-  // On first load, clamp the deep-linked day index to the valid range.
-  const hasAppliedInitialDay = useRef(false);
+  // Go back to today when forecast data is refetched (not on band change),
+  // but keep a link's day on the first load.
+  const fetchedAt = forecast?.fetchedAt;
+  const hasLoaded = useRef(false);
   useEffect(() => {
-    if (!forecast) return;
-    if (!hasAppliedInitialDay.current) {
-      hasAppliedInitialDay.current = true;
-      const maxIdx = forecast[band].daily.length - 1;
-      if (initialDay > maxIdx) setSelectedDayIdx(Math.max(0, maxIdx));
-    } else {
-      setSelectedDayIdx(0);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only reset on new forecast data
-  }, [forecast?.fetchedAt]);
+    if (!fetchedAt) return;
+    if (hasLoaded.current) setChosenDay(0);
+    hasLoaded.current = true;
+  }, [fetchedAt]);
+
+  const panels = useMemo<ComparedPanel[]>(
+    () => (resort
+      ? [
+          { resort, data: viewed },
+          ...compared.map((added) => ({ resort: added, data: addedData[added.slug] })),
+        ]
+      : []),
+    [resort, compared, viewed, addedData],
+  );
+  const dates = useMemo(() => panelDates(panels, band), [panels, band]);
+  const selectedDayIdx = dayIndex(dates, chosenDay);
+  const selectedDate = dates[selectedDayIdx];
 
   const bandData: BandForecast | undefined = forecast?.[band];
 
@@ -167,16 +177,6 @@ export function ResortPage() {
     return () => setShareData(null);
   }, [setShareData]);
 
-  const panels = useMemo<ComparedPanel[]>(() => {
-    if (!resort) return [];
-    // Right after moving between resorts, the forecast is still the previous one's.
-    const ownForecast = viewed.forecast?.resort.slug === resort.slug ? viewed.forecast : null;
-    return [
-      { resort, data: { ...viewed, forecast: ownForecast } },
-      ...compared.map((added) => ({ resort: added, data: addedData[added.slug] })),
-    ];
-  }, [resort, compared, viewed, addedData]);
-
   if (!resort) {
     return (
       <div className="resort-page__empty">
@@ -194,7 +194,13 @@ export function ResortPage() {
   // Compared resorts load at different times, so this is the oldest.
   const updated = comparing
     ? panels.flatMap(({ data }) => data?.forecast?.fetchedAt ?? []).sort()[0]
-    : forecast?.fetchedAt;
+    : fetchedAt;
+
+  function showCompared(slugs: string[]) {
+    // Stay on the date a link opened, even if the first day changes.
+    if (selectedDate) setChosenDay(selectedDate);
+    navigate({ search: compareSearch(searchParams, slugs) });
+  }
 
   function refreshAll() {
     refresh();
@@ -283,8 +289,8 @@ export function ResortPage() {
           panels={panels}
           band={band}
           onBandChange={setBand}
-          selectedDayIdx={selectedDayIdx}
-          onSelectDay={setSelectedDayIdx}
+          date={selectedDate}
+          onSelectDay={setChosenDay}
           onRemove={(removed) => {
             showCompared(comparedSlugs.filter((other) => other !== removed));
             compareButton.current?.focus({ preventScroll: true });
@@ -353,7 +359,7 @@ export function ResortPage() {
                 <button
                   key={d.date}
                   className="day-card"
-                  onClick={() => setSelectedDayIdx(i)}
+                  onClick={() => setChosenDay(d.date)}
                   aria-pressed={i === selectedDayIdx}
                 >
                   <span className="day-card__date">

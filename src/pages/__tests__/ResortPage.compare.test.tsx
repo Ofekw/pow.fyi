@@ -12,7 +12,10 @@ const FIRST_DAY = Date.UTC(2026, 11, 21);
 const snowfall: Record<string, number[]> = {
   'crystal-mountain-wa': [5, 0, 12],
   'stevens-pass-wa': [20, 30],
+  'timberline-or': [7, 8, 9, 10],
 };
+/** Loaded after midnight, so its first day is the others' second. */
+const LOADED_LATER = 'timberline-or';
 const failing = new Set<string>();
 const refetched = mock<(slug: string, keepCache?: boolean) => void>(() => {});
 
@@ -22,7 +25,8 @@ function makeBand(band: BandForecast['band'], elevation: number, slug: string): 
     elevation,
     hourly: [],
     daily: (snowfall[slug] ?? [1]).map((snowfallSum, i) => ({
-      date: new Date(FIRST_DAY + i * 86_400_000).toISOString().slice(0, 10),
+      date: new Date(FIRST_DAY + (slug === LOADED_LATER ? i + 1 : i) * 86_400_000)
+        .toISOString().slice(0, 10),
       weatherCode: 73, temperatureMax: -2, temperatureMin: -10, apparentTemperatureMax: -5,
       apparentTemperatureMin: -15, uvIndexMax: 3, precipitationSum: 5, rainSum: 0, snowfallSum,
       precipitationProbabilityMax: 80, windSpeedMax: 20, windGustsMax: 40,
@@ -91,6 +95,8 @@ function openPage(search = '') {
 
 /** A resort's name, remove button and chosen-day summary at the top of its panel. */
 const panel = (name: string) => screen.getByRole('link', { name }).closest('li')!;
+/** The date that stays at the top of the page, with one resort or several. */
+const chosenDate = () => screen.getByTitle('Choose day and elevation');
 
 describe('comparing resorts', () => {
   beforeEach(() => {
@@ -140,6 +146,33 @@ describe('comparing resorts', () => {
     expect(panel('Crystal Mountain')).toHaveTextContent('12.0cm-2°C / -10°C2,000m');
     expect(panel('Stevens Pass')).toHaveTextContent('Stevens Pass—2,000m');
     expect(screen.getByText(/50\.0cm next 3 days/)).toHaveTextContent('(1 missing)');
+  });
+
+  it('opens a linked day that only an added resort has', async () => {
+    openPage('?compare=timberline-or&day=3');
+    await waitFor(() => expect(panel('Timberline')).toHaveTextContent('10.0cm'));
+    expect(chosenDate()).toHaveTextContent('Fri, Dec 25');
+    expect(panel('Crystal Mountain')).toHaveTextContent('Crystal Mountain—');
+  });
+
+  it('keeps the chosen date when adding or removing a resort changes the days shown', async () => {
+    const user = openPage('?compare=timberline-or&day=1');
+    await waitFor(() => expect(chosenDate()).toHaveTextContent('Wed, Dec 23'));
+    const remove = () => user.click(screen.getByRole('button', { name: 'Remove Timberline' }));
+    await remove();
+    expect(chosenDate()).toHaveTextContent('Wed, Dec 23');
+
+    await user.click(screen.getByRole('button', { name: 'Compare' }));
+    await user.keyboard('timberline');
+    await user.click(screen.getByRole('option'));
+    await waitFor(() => expect(panel('Timberline')).toHaveTextContent('8.0cm'));
+    expect(chosenDate()).toHaveTextContent('Wed, Dec 23');
+
+    // Crystal Mountain's forecast ends on the 23rd, so that's the closest it has to the 25th.
+    await user.click(within(screen.getByRole('group', { name: 'Forecast day' })).getByRole('button', { name: /^Fri/ }));
+    expect(chosenDate()).toHaveTextContent('Fri, Dec 25');
+    await remove();
+    expect(chosenDate()).toHaveTextContent('Wed, Dec 23');
   });
 
   it('keeps the other forecasts when one fails and retries only that one', async () => {
