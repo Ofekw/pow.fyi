@@ -1236,7 +1236,7 @@ Choosing between nearby mountains meant opening each one in turn and remembering
 - `src/components/ResortComparison.tsx` and `src/components/comparisonColumns.ts` draw the panels and line them up by date. A date that one resort doesn't have shows as a dash, not zero.
 - `src/context/ComparisonContext.tsx` and `src/components/charts/` give each graph one scale across the resorts, and link hover, zoom and legend choices.
 - `src/components/ComparedResortLoader.tsx`, `src/hooks/useResortData.ts` and `src/hooks/useWeather.ts` load each resort on its own, so adding, removing or failing to load one leaves the others alone.
-- `scripts/take-screenshots.js` captures a comparison and gives each resort different mock weather, so a graph on the wrong scale shows up.
+- `scripts/take-screenshots.js` captures the search box and every state of a comparison, and `.github/workflows/pr-ci.yml` lists the images on the pull request. Each resort has different mock weather, so a graph on the wrong scale shows up.
 
 ### Follow-up notes
 - A new graph on this page needs `useSharedRange` for its scale, and gaps for missing days and hours.

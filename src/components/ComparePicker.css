@@ -38,6 +38,14 @@
   top: calc(100% + 17px);
   left: 0;
   width: min(100%, 480px);
+  isolation: isolate;
 }
 .compare-picker__search .search-dropdown__input { padding-inline-end: 16px; }
-.compare-picker__search .search-dropdown__panel { max-height: min(400px, 60dvh); }
+/* Tucked behind the field, so the page doesn't show between the two. */
+.compare-picker__search .search-dropdown__panel {
+  top: calc(100% - 10px);
+  z-index: -1;
+  max-height: min(400px, 60dvh);
+  padding-top: 16px;
+  scroll-padding-top: 16px;
+}
