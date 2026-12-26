@@ -6,6 +6,7 @@ Free & open-source ski resort snow forecasts — an alternative to OpenSnow / Sn
 
 - Browse 128 curated North American ski resorts
 - Compare locally saved favorites using mid-mountain snow totals and timelines on a shared scale
+- Compare up to five resorts side by side from any resort page, with every graph on a shared scale
 - 7-day forecast with snow / rain / high / low / feels-like / UV / freezing altitude
 - Toggle between **Base**, **Mid**, and **Top** elevation forecasts
 - See current modeled weather and daylight over a distinct illustration of each resort, even while planning a future day

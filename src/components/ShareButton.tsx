@@ -4,6 +4,7 @@
  */
 import { useState, useCallback, useRef, useEffect } from "react";
 import { Share, Check, Copy, X } from "lucide-react";
+import { compareSearch } from "@/utils/compare";
 import { renderShareCard, shareCardToBlob } from "@/utils/shareCard";
 import type { ShareCardData } from "@/utils/shareCard";
 
@@ -58,9 +59,9 @@ export function ShareButton({ cardData, selectedDayIdx, className, iconOnly = fa
     if (cardData.band !== "mid") params.set("band", cardData.band);
     if (selectedDayIdx != null && selectedDayIdx > 0)
       params.set("day", String(selectedDayIdx));
-    const qs = params.toString();
-    const shareUrl = `${window.location.origin}/resort/${cardData.resort.slug}${qs ? `?${qs}` : ''}`;
-    const displayUrl = `pow.fyi/resort/${cardData.resort.slug}${qs ? `?${qs}` : ''}`;
+    const path = `/resort/${cardData.resort.slug}${compareSearch(params, cardData.compared ?? [])}`;
+    const shareUrl = `${window.location.origin}${path}`;
+    const displayUrl = `pow.fyi${path}`;
 
     try {
       const canvas = renderShareCard(cardData);

@@ -9,7 +9,17 @@ import type { BandForecast, DailyMetrics, ElevationBand, HourlyMetrics } from '@
 import { Snowflake, CloudRain, Wind, Droplets, Thermometer, Layers } from 'lucide-react';
 import { WeatherIcon } from '@/components/icons';
 import { useUnits } from '@/context/UnitsContext';
-import { weatherDescription, fmtTemp, fmtElevation, fmtSnow, cmToIn } from '@/utils/weather';
+import {
+  averageFreezingLevel,
+  deepestSnowpack,
+  fmtElevation,
+  fmtRain,
+  fmtSnow,
+  fmtSnowDepth,
+  fmtTemp,
+  fmtWind,
+  weatherDescription,
+} from '@/utils/weather';
 import {
   getAttributedSnowfallTotal,
   type SnowAttributionMode,
@@ -68,20 +78,8 @@ export function ConditionsSummary({
   });
 
   // Compute average freezing level from mid-level hourly (most representative)
-  const midHourly = bandRows.find((r) => r.label === 'Mid')?.hourly ?? [];
-  const avgFreezing = midHourly.length > 0
-    ? midHourly.reduce((s, h) => s + h.freezingLevelHeight, 0) / midHourly.length
-    : null;
-
-  const fmtWindSpeed = (kmh: number) => {
-    if (isImperial) return `${Math.round(kmh * 0.621371)}mph`;
-    return `${Math.round(kmh)}km/h`;
-  };
-
-  const fmtPrecip = (mm: number) => {
-    if (isImperial) return `${(mm / 25.4).toFixed(1)}"`;
-    return `${mm.toFixed(1)}mm`;
-  };
+  const avgFreezing = averageFreezingLevel(bandRows.find((r) => r.label === 'Mid')?.hourly ?? []);
+  const maxDepthCm = deepestSnowpack(bandRows.flatMap((r) => r.hourly));
 
   return (
     <div className="conditions-summary" role="table" aria-label="Conditions by elevation">
@@ -162,7 +160,7 @@ export function ConditionsSummary({
             <div key={row.label} className="conditions-summary__cell" role="cell">
               {row.daily ? (
                 <span className="conditions-summary__rain">
-                  {fmtPrecip(row.daily.rainSum)}
+                  {fmtRain(row.daily.rainSum, isImperial)}
                 </span>
               ) : '—'}
             </div>
@@ -178,9 +176,9 @@ export function ConditionsSummary({
             <div key={row.label} className="conditions-summary__cell" role="cell">
               {row.daily ? (
                 <span className="conditions-summary__wind">
-                  <span>{fmtWindSpeed(row.daily.windSpeedMax)}</span>
+                  <span>{fmtWind(row.daily.windSpeedMax, isImperial)}</span>
                   <span className="conditions-summary__gusts">
-                    gusts {fmtWindSpeed(row.daily.windGustsMax)}
+                    gusts {fmtWind(row.daily.windGustsMax, isImperial)}
                   </span>
                 </span>
               ) : '—'}
@@ -220,28 +218,16 @@ export function ConditionsSummary({
 
         {/* Snowpack depth row — snow_depth is a grid-cell value, so show
             a single max value across all bands. */}
-        {(() => {
-          const allDepths = bandRows
-            .flatMap((r) => r.hourly)
-            .filter((h) => h.snowDepth != null && h.snowDepth > 0)
-            .map((h) => h.snowDepth!);
-          const maxDepthCm = allDepths.length > 0 ? Math.max(...allDepths) * 100 : null;
-          if (maxDepthCm == null || maxDepthCm <= 0) return null;
-          return (
-            <div className="conditions-summary__row" role="row">
-              <div className="conditions-summary__cell conditions-summary__cell--label" role="rowheader">
-                <Layers size={14} className="label-icon" /> Total Snow
-              </div>
-              <div className="conditions-summary__cell conditions-summary__cell--full" role="cell" style={{ gridColumn: 'span 3' }}>
-                <span className="conditions-summary__snowpack">
-                  {snow === 'in'
-                    ? `${Math.round(cmToIn(maxDepthCm))}"`
-                    : `${Math.round(maxDepthCm)}cm`}
-                </span>
-              </div>
+        {maxDepthCm !== null && (
+          <div className="conditions-summary__row" role="row">
+            <div className="conditions-summary__cell conditions-summary__cell--label" role="rowheader">
+              <Layers size={14} className="label-icon" /> Total Snow
             </div>
-          );
-        })()}
+            <div className="conditions-summary__cell conditions-summary__cell--full" role="cell" style={{ gridColumn: 'span 3' }}>
+              <span className="conditions-summary__snowpack">{fmtSnowDepth(maxDepthCm, snow)}</span>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

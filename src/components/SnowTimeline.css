@@ -89,3 +89,23 @@
   .snow-timeline__bar-col, .snow-timeline__today { padding-block: 3px; gap: 3px; }
   .snow-timeline__legend { grid-column: 1; margin-top: 8px; }
 }
+
+/* One column of a comparison: past above forecast at any screen size. */
+.snow-timeline--stacked {
+  --track: 52px;
+  container-type: inline-size;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 14px;
+  padding-block: 0;
+  border-block: 0;
+  font-size: 0.8125rem;
+}
+.snow-timeline--stacked .snow-timeline__forecast { margin-top: 0; }
+/* On one line, so the bars below stay level with the other resorts'. */
+.snow-timeline--stacked .snow-timeline__total { gap: 6px; margin-bottom: 2px; white-space: nowrap; }
+.snow-timeline--stacked .snow-timeline__total-value { font-size: 1.0625rem; }
+@container (max-width: 300px) {
+  .snow-timeline--stacked :is(.snow-timeline__total--past > span:last-child, .snow-timeline__divider-label) {
+    font-stretch: 80%;
+  }
+}

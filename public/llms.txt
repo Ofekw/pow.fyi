@@ -30,6 +30,7 @@ Key features:
 - Toggle between Base, Mid, and Top elevation forecasts
 - Hourly detail charts (72 hours) for temperature, precipitation, wind, and snow
 - Snow timeline combining 14-day past + 7-day future snowfall
+- Side-by-side comparison of up to 5 resorts, with every graph on a shared scale
 - Favorite resorts saved locally on device
 - Imperial/Metric unit toggle and timezone picker (13 NA zones + UTC)
 - Installable PWA with offline app shell support
@@ -38,6 +39,7 @@ Routes:
 
 - `/` — Home page: resort directory without JavaScript, search and favorites with JavaScript
 - `/resort/{slug}` — Resort detail page with forecast, charts, conditions, and snow timeline (e.g. `/resort/vail-co`, `/resort/whistler-blackcomb-bc`)
+- `/resort/{slug}?compare={slug},{slug}` — The same page with up to 4 more resorts beside it, with JavaScript (e.g. `/resort/crystal-mountain-wa?compare=stevens-pass-wa,mt-baker-wa`)
 
 Tech stack: React 19, TypeScript, Vite 6 (Bun), Apache ECharts 6, react-router-dom v7, vite-plugin-pwa + Workbox, vanilla CSS (dark theme, responsive), hosted on Azure Static Web Apps.
 

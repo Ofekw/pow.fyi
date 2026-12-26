@@ -3,6 +3,7 @@
  * Icon IDs map to Lucide SVG icons via the WeatherIcon component.
  * https://open-meteo.com/en/docs#weathervariables
  */
+import type { HourlyMetrics } from '@/types';
 
 interface WeatherDesc {
   label: string;
@@ -72,4 +73,34 @@ export function fmtSnow(cm: number, unit: 'in' | 'cm' = 'in'): string {
     return `${cmToIn(cm).toFixed(1)}"`;
   }
   return `${cm.toFixed(1)}cm`;
+}
+
+/** Format snowpack depth for display */
+export function fmtSnowDepth(cm: number, unit: 'in' | 'cm' = 'in'): string {
+  return unit === 'in' ? `${Math.round(cmToIn(cm))}"` : `${Math.round(cm)}cm`;
+}
+
+/** Format rainfall for display */
+export function fmtRain(mm: number, isImperial = true): string {
+  return isImperial ? `${(mm / 25.4).toFixed(1)}"` : `${mm.toFixed(1)}mm`;
+}
+
+/** Format wind speed for display */
+export function fmtWind(kmh: number, isImperial = true): string {
+  return isImperial ? `${Math.round(kmh * 0.621371)}mph` : `${Math.round(kmh)}km/h`;
+}
+
+/** Average freezing level over these hours in meters, or null without any hours. */
+export function averageFreezingLevel(hours: HourlyMetrics[]): number | null {
+  if (hours.length === 0) return null;
+  return hours.reduce((sum, h) => sum + h.freezingLevelHeight, 0) / hours.length;
+}
+
+/**
+ * Deepest snowpack in these hours in cm, or null when none is reported.
+ * Snow depth is a grid-cell value, so pass the hours of every elevation band.
+ */
+export function deepestSnowpack(hours: HourlyMetrics[]): number | null {
+  const deepest = Math.max(0, ...hours.map((h) => h.snowDepth ?? 0));
+  return deepest > 0 ? deepest * 100 : null;
 }

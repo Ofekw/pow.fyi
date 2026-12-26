@@ -1,13 +1,17 @@
-import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
-import { useParams, useSearchParams, Link } from 'react-router-dom';
+import { useState, useMemo, useEffect, useRef, useCallback } from 'react';
+import { useParams, useSearchParams, useNavigate, Link } from 'react-router-dom';
 import {
   AlertTriangle, RefreshCw, Star, Layers, Sun, Thermometer,
 } from 'lucide-react';
 import { WeatherIcon } from '@/components/icons';
 import { getResortBySlug } from '@/data/resorts';
-import { useForecast } from '@/hooks/useWeather';
-import { fetchForecast } from '@/data/openmeteo';
+import { useResortData, type ResortData } from '@/hooks/useResortData';
 import { useFavorites } from '@/hooks/useFavorites';
+import { compareSearch, parseComparedResorts } from '@/utils/compare';
+import { ComparePicker } from '@/components/ComparePicker';
+import { ComparedResortLoader } from '@/components/ComparedResortLoader';
+import { isLoading, type ComparedPanel } from '@/components/comparisonColumns';
+import { ResortComparison } from '@/components/ResortComparison';
 import { ElevationToggle } from '@/components/ElevationToggle';
 import { DayReading } from '@/components/DayReading';
 import { ResortSky } from '@/components/ResortSky';
@@ -22,11 +26,12 @@ import { HourlySnowChart } from '@/components/charts/HourlySnowChart';
 import { RecentSnowChart } from '@/components/charts/RecentSnowChart';
 import { FreezingLevelChart } from '@/components/charts/FreezingLevelChart';
 import { UVIndexChart } from '@/components/charts/UVIndexChart';
-import { weatherDescription, fmtTemp, fmtElevation, fmtSnow, cmToIn } from '@/utils/weather';
-import { todayIsoInTimezone } from '@/utils/dateKey';
+import {
+  deepestSnowpack, fmtElevation, fmtSnow, fmtSnowDepth, fmtTemp, weatherDescription,
+} from '@/utils/weather';
 import { useUnits } from '@/context/UnitsContext';
 import { useTimezone } from '@/context/TimezoneContext';
-import type { ElevationBand, BandForecast, DailyMetrics } from '@/types';
+import type { ElevationBand, BandForecast } from '@/types';
 import type { ShareCardData } from '@/utils/shareCard';
 import {
   getAttributedSnowfallTotal,
@@ -37,11 +42,22 @@ import './ResortPage.css';
 export function ResortPage() {
   const { slug } = useParams<{ slug: string }>();
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
   const resort = useMemo(() => getResortBySlug(slug ?? ''), [slug]);
-  const { forecast, loading, error, refetch } = useForecast(resort);
+  const compared = useMemo(() => parseComparedResorts(searchParams, slug ?? ''), [searchParams, slug]);
+  const comparedSlugs = compared.map((r) => r.slug);
+  const comparing = compared.length > 0;
+  const showCompared = (slugs: string[]) => navigate({ search: compareSearch(searchParams, slugs) });
+  const viewed = useResortData(resort);
+  const { forecast, loading, error, recentDays, recentLoading, refresh } = viewed;
+  const [addedData, setAddedData] = useState<Record<string, ResortData | undefined>>({});
+  const keepAddedData = useCallback((added: string, data: ResortData | undefined) => {
+    setAddedData((current) => ({ ...current, [added]: data }));
+  }, []);
+  const compareButton = useRef<HTMLButtonElement>(null);
   const { toggle: toggleFav, isFav } = useFavorites();
   const { temp, elev, snow } = useUnits();
-  const { tz, fmtDate } = useTimezone();
+  const { fmtDate } = useTimezone();
   const { setShareData } = useShare();
 
   // Initialise elevation band and selected day from URL query params (deep-link support)
@@ -57,45 +73,6 @@ export function ResortPage() {
   const [band, setBand] = useState<ElevationBand>(initialBand);
   const [selectedDayIdx, setSelectedDayIdx] = useState(initialDay);
   const { mode: snowAttributionMode } = useSnowAttribution();
-
-  // Bumped on every manual refresh so the recent-days fetch below re-runs too.
-  const [refreshCount, setRefreshCount] = useState(0);
-  const prevRefreshCountRef = useRef(refreshCount);
-
-  const handleRefresh = useCallback(() => {
-    refetch();
-    setRefreshCount((count) => count + 1);
-  }, [refetch]);
-
-  // Recent 14-day snowfall via forecast endpoint's past_days (no archive lag)
-  const [recentDays, setRecentDays] = useState<DailyMetrics[]>([]);
-  const [histLoading, setHistLoading] = useState(false);
-
-  useEffect(() => {
-    const fresh = refreshCount !== prevRefreshCountRef.current;
-    prevRefreshCountRef.current = refreshCount;
-    if (!resort) return;
-    let cancelled = false;
-    // Keep the last successful history on Refresh, but not across resorts or timezones.
-    if (!fresh) setRecentDays([]);
-    setHistLoading(true);
-    // Always fetch recent days at mid elevation — this avoids unnecessary
-    // refetches when the user toggles the elevation band picker.  The recent
-    // snowfall history is a rough reference, so mid-elevation is an acceptable
-    // approximation regardless of the selected band.
-    fetchForecast(resort.lat, resort.lon, resort.elevation.mid, 'mid', 1, 14, tz, undefined, fresh)
-      .then((result) => {
-        if (!cancelled) {
-          const today = todayIsoInTimezone(tz);
-          setRecentDays(result.daily.filter((d) => d.date < today));
-        }
-      })
-      .catch((error) => {
-        if (!cancelled) console.warn('Failed to load recent snowfall', error);
-      })
-      .finally(() => { if (!cancelled) setHistLoading(false); });
-    return () => { cancelled = true; };
-  }, [resort, tz, refreshCount]);
 
   // Reset selected day when forecast data is refetched (not on band change).
   // On first load, clamp the deep-linked day index to the valid range.
@@ -148,18 +125,12 @@ export function ResortPage() {
   // the Conditions table (which also uses all bands).
   const snowpackDepthCm = useMemo(() => {
     if (!forecast) return null;
-    const allBands = [forecast.base, forecast.mid, forecast.top].filter(
-      (b): b is BandForecast => b != null,
+    const today = forecast.base.daily[0]?.date;
+    if (!today) return null;
+    return deepestSnowpack(
+      [forecast.base, forecast.mid, forecast.top]
+        .flatMap(({ hourly }) => hourly.filter((h) => h.time.startsWith(today))),
     );
-    const first = allBands[0];
-    const todayDate = first?.daily[0]?.date;
-    if (!todayDate) return null;
-    const depths = allBands
-      .flatMap((b) => b.hourly.filter((h) => h.time.startsWith(todayDate)))
-      .filter((h) => h.snowDepth != null && h.snowDepth > 0)
-      .map((h) => h.snowDepth!);
-    if (!depths.length) return null;
-    return Math.max(...depths) * 100; // m → cm
   }, [forecast]);
 
   // Compute 7-day total snowfall
@@ -179,9 +150,10 @@ export function ResortPage() {
             snowUnit: snow,
             tempUnit: temp,
             elevUnit: elev,
+            compared: compared.map((added) => added.slug),
           }
         : null,
-    [bandData, resort, displayedDailySnowfall, band, weekTotalSnow, snow, temp, elev],
+    [bandData, resort, displayedDailySnowfall, band, weekTotalSnow, snow, temp, elev, compared],
   );
 
   useEffect(() => {
@@ -194,6 +166,16 @@ export function ResortPage() {
     // when the resort page unmounts.
     return () => setShareData(null);
   }, [setShareData]);
+
+  const panels = useMemo<ComparedPanel[]>(() => {
+    if (!resort) return [];
+    // Right after moving between resorts, the forecast is still the previous one's.
+    const ownForecast = viewed.forecast?.resort.slug === resort.slug ? viewed.forecast : null;
+    return [
+      { resort, data: { ...viewed, forecast: ownForecast } },
+      ...compared.map((added) => ({ resort: added, data: addedData[added.slug] })),
+    ];
+  }, [resort, compared, viewed, addedData]);
 
   if (!resort) {
     return (
@@ -208,27 +190,42 @@ export function ResortPage() {
     ? fmtDate(selectedDay.date + 'T12:00:00', { weekday: 'long', month: 'short', day: 'numeric' })
     : '';
 
-  return (
-    <div className="resort-page">
-      <header className="resort-page__header">
-        <div className="container">
-          <div className="resort-page__navigation">
-            <Link to="/" className="resort-page__back">← All Resorts</Link>
+  const busy = comparing ? panels.some(({ data }) => isLoading(data)) : loading;
+  // Compared resorts load at different times, so this is the oldest.
+  const updated = comparing
+    ? panels.flatMap(({ data }) => data?.forecast?.fetchedAt ?? []).sort()[0]
+    : forecast?.fetchedAt;
+
+  function refreshAll() {
+    refresh();
+    // That emptied the cache the resorts share, so the others don't need to.
+    for (const { slug: added } of compared) addedData[added]?.refresh(true);
+  }
+
+  // First in the page either way, so the search box keeps its place as resorts are added.
+  const header = (
+    <header className={`resort-page__header ${comparing ? 'resort-page__header--comparing' : ''}`}>
+      <div className="container">
+        <div className="resort-page__navigation">
+          <Link to="/" className="resort-page__back">← All Resorts</Link>
+          {!comparing && (
             <ResortSky
               resort={resort}
               forecast={!loading && !error && forecast?.resort.slug === resort.slug ? bandData : undefined}
             />
-            {forecast && (
-              <span className="resort-page__last-refreshed">
-                <span>Updated </span>{fmtDate(forecast.fetchedAt, { hour: 'numeric', minute: '2-digit' })}
-              </span>
-            )}
-            <button className="resort-page__refresh" onClick={handleRefresh} disabled={loading}>
-              <RefreshCw size={14} /> <span>{loading ? 'Loading…' : 'Refresh'}</span>
-            </button>
-          </div>
-          <div className="resort-page__title-row">
-            <h1 className="resort-page__name">{resort.name}</h1>
+          )}
+          {updated && (
+            <span className="resort-page__last-refreshed">
+              <span>Updated </span>{fmtDate(updated, { hour: 'numeric', minute: '2-digit' })}
+            </span>
+          )}
+          <button className="resort-page__refresh" onClick={refreshAll} disabled={busy}>
+            <RefreshCw size={14} /> <span>{busy ? 'Loading…' : 'Refresh'}</span>
+          </button>
+        </div>
+        <div className="resort-page__title-row">
+          <h1 className="resort-page__name">{comparing ? 'Compare resorts' : resort.name}</h1>
+          {!comparing && (
             <button
               className={`resort-page__fav ${isFav(resort.slug) ? 'active' : ''}`}
               onClick={() => toggleFav(resort.slug)}
@@ -236,10 +233,12 @@ export function ResortPage() {
             >
               <Star size={24} fill={isFav(resort.slug) ? 'currentColor' : 'none'} />
             </button>
-          </div>
+          )}
+        </div>
+        <div className="resort-page__place">
           <p className="resort-page__region">
-            {resort.region}, {resort.country}
-            {resort.website && (
+            {comparing ? 'Every graph uses the same scale.' : `${resort.region}, ${resort.country}`}
+            {!comparing && resort.website && (
               <>
                 {' · '}
                 <a href={resort.website} target="_blank" rel="noopener noreferrer">
@@ -247,7 +246,7 @@ export function ResortPage() {
                 </a>
               </>
             )}
-            {resort.camsUrl && (
+            {!comparing && resort.camsUrl && (
               <>
                 {' · '}
                 <a href={resort.camsUrl} target="_blank" rel="noopener noreferrer">
@@ -256,8 +255,48 @@ export function ResortPage() {
               </>
             )}
           </p>
+          <ComparePicker
+            resort={resort}
+            compared={compared}
+            onAdd={({ slug: added }) => showCompared([...comparedSlugs, added])}
+            trigger={compareButton}
+          />
         </div>
-      </header>
+      </div>
+    </header>
+  );
+
+  if (comparing) {
+    const starting = compared.filter((added) => !addedData[added.slug]);
+    return (
+      <div className="resort-page">
+        {header}
+        {compared.map((added) => (
+          <ComparedResortLoader
+            key={added.slug}
+            resort={added}
+            delay={200 * (starting.indexOf(added) + (forecast ? 0 : 1))}
+            onData={keepAddedData}
+          />
+        ))}
+        <ResortComparison
+          panels={panels}
+          band={band}
+          onBandChange={setBand}
+          selectedDayIdx={selectedDayIdx}
+          onSelectDay={setSelectedDayIdx}
+          onRemove={(removed) => {
+            showCompared(comparedSlugs.filter((other) => other !== removed));
+            compareButton.current?.focus({ preventScroll: true });
+          }}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className="resort-page">
+      {header}
 
       {selectedDay && bandData && (
         <DayReading
@@ -397,7 +436,7 @@ export function ResortPage() {
 
         <section className="resort-page__section">
           <h2 className="section-title">Recent Snowfall <span>at mid-mountain (past 14 days)</span></h2>
-          {histLoading ? (
+          {recentLoading ? (
             <div className="resort-page__muted" role="status">Loading history…</div>
           ) : recentDays.length > 0 ? (
             <RecentSnowChart days={recentDays} />
@@ -418,11 +457,7 @@ export function ResortPage() {
             {snowpackDepthCm !== null && (
               <div>
                 <dt><Layers size={14} /> Total Snow</dt>
-                <dd>
-                  {snow === 'in'
-                    ? `${Math.round(cmToIn(snowpackDepthCm))}"`
-                    : `${Math.round(snowpackDepthCm)}cm`}
-                </dd>
+                <dd>{fmtSnowDepth(snowpackDepthCm, snow)}</dd>
               </div>
             )}
           </dl>

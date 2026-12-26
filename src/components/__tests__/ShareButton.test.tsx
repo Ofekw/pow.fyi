@@ -245,6 +245,22 @@ describe('ShareButton', () => {
     expect(callArg.url).toContain('day=3');
   });
 
+  it('keeps the compared resorts in the share URL', async () => {
+    const user = userEvent.setup();
+    const shareMock = mock(() => Promise.resolve());
+    setNavigator({ share: shareMock, canShare: mock(() => false) });
+
+    const data = { ...makeCardData(), compared: ['alta-ut', 'jackson-hole-wy'] };
+    render(<ShareButton cardData={data} selectedDayIdx={2} />);
+    await user.click(screen.getByRole('button', { name: /share forecast/i }));
+
+    await waitFor(() => {
+      expect(shareMock).toHaveBeenCalledTimes(1);
+    });
+    const callArg = shareMock.mock.calls[0][0] as { url?: string };
+    expect(callArg.url).toEndWith('/resort/vail-co?day=2&compare=alta-ut,jackson-hole-wy');
+  });
+
   it('omits query params when band is mid and day is 0', async () => {
     const user = userEvent.setup();
     const shareMock = mock(() => Promise.resolve());

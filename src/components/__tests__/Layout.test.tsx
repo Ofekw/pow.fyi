@@ -1,5 +1,6 @@
-import { afterEach, describe, it, expect } from 'bun:test';
+import { afterEach, describe, it, expect, spyOn } from 'bun:test';
 import { useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Layout } from '@/components/Layout';
@@ -140,5 +141,25 @@ describe('Layout', () => {
     await user.click(btn);
     expect(screen.getByText('How Snowfall is Calculated')).toBeInTheDocument();
     expect(screen.getByText(/multi-model averaging/i)).toBeInTheDocument();
+  });
+
+  it('scrolls to the top for another page but not when only the query changes', async () => {
+    const user = userEvent.setup();
+    const scrollTo = spyOn(window, 'scrollTo').mockImplementation(() => {});
+    renderWithProviders(
+      <>
+        <Link to="/resort/vail-co?compare=alta-ut">Add Alta</Link>
+        <Link to="/resort/alta-ut">Open Alta</Link>
+        <Layout />
+      </>,
+      { initialEntries: ['/resort/vail-co'] },
+    );
+
+    await user.click(screen.getByText('Add Alta'));
+    expect(scrollTo).not.toHaveBeenCalled();
+
+    await user.click(screen.getByText('Open Alta'));
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    scrollTo.mockRestore();
   });
 });

@@ -33,6 +33,8 @@ export interface ShareCardData {
   snowUnit: 'in' | 'cm';
   tempUnit: 'C' | 'F';
   elevUnit: 'ft' | 'm';
+  /** Slugs of the resorts compared with this one. Only the link uses them; the card shows one resort. */
+  compared?: string[];
 }
 
 /* ── Helpers ──────────────────────────────────────── */

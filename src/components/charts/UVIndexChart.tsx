@@ -1,10 +1,13 @@
 import { useMemo } from 'react';
 import type { EChartsOption } from 'echarts';
 import type { DailyMetrics } from '@/types';
+import { useComparison } from '@/context/ComparisonContext';
 import { useTimezone } from '@/context/TimezoneContext';
+import type { MissingTimelineDay } from '@/components/timelineDates';
 import { BaseChart } from './BaseChart';
 import {
   COLORS,
+  COMPACT_LEGEND,
   makeTooltip,
   makeLegend,
   makeGrid,
@@ -13,7 +16,7 @@ import {
 } from './echarts-theme';
 
 interface Props {
-  daily: DailyMetrics[];
+  daily: Array<DailyMetrics | MissingTimelineDay>;
 }
 
 const LEVELS = [
@@ -33,15 +36,16 @@ const legendItems = LEVELS.map(({ label, max, color }, index) => {
 
 export function UVIndexChart({ daily }: Props) {
   const { fmtDate } = useTimezone();
+  const compact = useComparison()?.compact ?? false;
 
   const option = useMemo<EChartsOption>(() => {
     const dates = daily.map((d) =>
       fmtDate(d.date + 'T12:00:00', { weekday: 'short', month: 'numeric', day: 'numeric' }),
     );
-    const uvData = daily.map((d) => ({
+    const uvData = daily.map((d) => 'missing' in d ? null : {
       value: d.uvIndexMax,
       itemStyle: { color: levelFor(d.uvIndexMax).color },
-    }));
+    });
 
     return {
       tooltip: makeTooltip({
@@ -50,12 +54,11 @@ export function UVIndexChart({ daily }: Props) {
           : '—',
       }),
       legend: makeLegend(legendItems.map(({ name }) => name), {
-        itemWidth: 10,
-        itemGap: 8,
+        ...COMPACT_LEGEND,
         selectedMode: false,
       }),
-      grid: makeGrid({ top: 24, bottom: 92, left: 28, right: 8 }),
-      xAxis: [makeCategoryAxis(dates, 'day')],
+      grid: makeGrid({ top: 24, bottom: compact ? 134 : 92, left: 28, right: 8 }),
+      xAxis: [makeCategoryAxis(dates, compact ? 'compact-day' : 'day')],
       yAxis: [
         makeValueAxis({
           min: 0,
@@ -89,7 +92,7 @@ export function UVIndexChart({ daily }: Props) {
         })),
       ],
     };
-  }, [daily, fmtDate]);
+  }, [daily, fmtDate, compact]);
 
-  return <BaseChart option={option} height={260} />;
+  return <BaseChart option={option} height={compact ? 302 : 260} group="resort-uv" />;
 }

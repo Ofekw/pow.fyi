@@ -27,6 +27,11 @@ const VIEWPORTS = {
 const PAGES = [
   { name: 'home', path: '/', waitFor: '.fav-card:last-child .mini-timeline' },
   { name: 'crystal-mountain', path: '/resort/crystal-mountain-wa', waitFor: '.recent-snow-chart canvas' },
+  {
+    name: 'comparison',
+    path: '/resort/crystal-mountain-wa?compare=stevens-pass-wa,mt-baker-wa,summit-at-snoqualmie-wa,timberline-or',
+    waitFor: '.comparison__columns > :last-child .recent-snow-chart canvas',
+  },
 ];
 
 // Load mock data
@@ -34,6 +39,23 @@ async function loadMockData() {
   const mockFile = resolve(MOCKS_DIR, 'crystal-mountain-forecast.json');
   const content = await readFile(mockFile, 'utf-8');
   return JSON.parse(content);
+}
+
+// The fixture belongs to Crystal Mountain, which gets it as it is. Other resorts get their own
+// snowfall, temperatures and wind, so graphs that should share a scale look wrong when they don't.
+const FIXTURE_LOCATION = { latitude: 46.9282, longitude: -121.5045 };
+
+function localWeather(searchParams) {
+  const distance = Math.round(50 * (
+    Math.abs(Number(searchParams.get('latitude')) - FIXTURE_LOCATION.latitude)
+    + Math.abs(Number(searchParams.get('longitude')) - FIXTURE_LOCATION.longitude)
+  ));
+  return {
+    daysAhead: distance % 7,
+    snow: [1, 0.3, 2.2, 0.6, 1.5][distance % 5],
+    wind: [1, 1.7, 0.6][distance % 3],
+    warmth: [0, -7, 1, -3][distance % 4],
+  };
 }
 
 // Repeat the fixture week across the requested history and forecast windows.
@@ -45,6 +67,7 @@ function forecastWindow(sample, url) {
   const today = Date.parse(sample.daily.time[0]);
   const elevation = Number(searchParams.get('elevation'));
   const temperatureOffset = (sample.elevation - elevation) * 0.0065;
+  const local = localWeather(searchParams);
 
   function rows(fields, perDay) {
     return Object.fromEntries(Object.entries(fields).map(([key, values]) => {
@@ -54,10 +77,15 @@ function forecastWindow(sample, url) {
           const time = new Date(today + offset * 86400000 / perDay);
           return time.toISOString().slice(0, perDay === 1 ? 10 : 16);
         }
-        const value = values[(offset % values.length + values.length) % values.length];
-        // Use a drier history so the two weekly totals are distinguishable.
-        if (offset < 0 && /^(precipitation|snowfall|rain)(_sum)?$/.test(key)) return value * 0.6;
-        return key.includes('temperature') ? value + temperatureOffset : value;
+        const source = offset + local.daysAhead * perDay;
+        const value = values[(source % values.length + values.length) % values.length];
+        if (/^(precipitation|snowfall|rain)(_sum)?$/.test(key)) {
+          // Use a drier history so the two weekly totals are distinguishable.
+          return value * local.snow * (offset < 0 ? 0.6 : 1);
+        }
+        if (key.startsWith('wind_') && !key.includes('direction')) return value * local.wind;
+        if (key === 'freezing_level_height') return value + local.warmth * 150;
+        return key.includes('temperature') ? value + temperatureOffset + local.warmth : value;
       });
       return [key, rows];
     }));

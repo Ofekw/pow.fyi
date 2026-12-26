@@ -1,8 +1,9 @@
-import { afterAll, beforeEach, describe, expect, it, mock } from 'bun:test';
+import { afterAll, beforeEach, describe, expect, it, mock, spyOn } from 'bun:test';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { TimezoneProvider } from '@/context/TimezoneContext';
 import { getResortBySlug } from '@/data/resorts';
+import { fetchJSONWithRetry } from '@/data/retryFetch';
 import type { BandForecast } from '@/types';
 
 const emptyBand: BandForecast = { band: 'mid', elevation: 0, hourly: [], daily: [] };
@@ -57,5 +58,24 @@ describe('useForecast', () => {
     });
     expect(result.current.forecast?.resort.slug).toBe('revelstoke-bc');
     expect(result.current.loading).toBe(false);
+  });
+
+  it('can refetch without discarding the responses other resorts loaded', async () => {
+    const fetchMock = spyOn(globalThis, 'fetch').mockImplementation(
+      (() => Promise.resolve(Response.json({}))) as unknown as typeof fetch,
+    );
+    const loadOther = () => fetchJSONWithRetry('https://example.com/another-resort');
+    const { result } = renderHook(() => useForecast(getResortBySlug('whistler-blackcomb-bc')), { wrapper });
+    await waitFor(() => expect(result.current.forecast).not.toBeNull());
+    await loadOther();
+
+    act(() => { result.current.refetch(true); });
+    await loadOther();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    act(() => { result.current.refetch(); });
+    await loadOther();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    fetchMock.mockRestore();
   });
 });

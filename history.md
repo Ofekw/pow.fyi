@@ -1221,3 +1221,24 @@ The manifest and touch link pointed to files missing from the checkout. Azure re
 
 ### Follow-up notes
 Keep the PNGs in `public/` when updating the mark. `scripts/pwa-assets.test.ts` decodes them and, after `bun run build`, checks the published copies and both entry points.
+
+## Resort comparison
+
+### What changed
+A Compare button at the top of each resort page opens a search box that starts with the five closest resorts. Up to five resorts, counting the one being viewed, then appear side by side with every graph in the usual order. One day, elevation and snow window applies to all of them. The added resorts are kept in the URL (`?compare=stevens-pass-wa,mt-baker-wa`), so reload, Back and shared links reopen the comparison.
+
+### Why
+Choosing between nearby mountains meant opening each one in turn and remembering its numbers. Most graphs also scale to their own resort's weather, so the same bar height could mean different amounts of snow (issues #4, #105, #106 and #107).
+
+### Key files affected
+- `src/utils/compare.ts` reads and writes `compare` and holds the five-resort limit.
+- `src/pages/ResortPage.tsx`, `src/components/ComparePicker.tsx` and `src/components/SearchDropdown.tsx` add the button and search box. With one resort, the rest of the page is unchanged.
+- `src/components/ResortComparison.tsx` and `src/components/comparisonColumns.ts` draw the panels and line them up by date. A date that one resort doesn't have shows as a dash, not zero.
+- `src/context/ComparisonContext.tsx` and `src/components/charts/` give each graph one scale across the resorts, and link hover, zoom and legend choices.
+- `src/components/ComparedResortLoader.tsx`, `src/hooks/useResortData.ts` and `src/hooks/useWeather.ts` load each resort on its own, so adding, removing or failing to load one leaves the others alone.
+- `scripts/take-screenshots.js` captures a comparison and gives each resort different mock weather, so a graph on the wrong scale shows up.
+
+### Follow-up notes
+- A new graph on this page needs `useSharedRange` for its scale, and gaps for missing days and hours.
+- A shared link reopens the whole comparison, but the share image still shows only the resort being viewed.
+- With one resort, the snow axes stay fixed and cut off heavy snow as before. A comparison extends them.

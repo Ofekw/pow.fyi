@@ -92,6 +92,13 @@
   display: grid;
   place-items: center;
 }
+.search-dropdown__item[aria-disabled="true"] { color: var(--color-text-muted); cursor: default; }
+.search-dropdown__added {
+  margin-left: auto;
+  padding-right: 6px;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
 .search-dropdown__fav svg { width: 19px; height: 19px; }
 .search-dropdown__fav:is(:hover, .active) { color: var(--color-warning); }
 .search-dropdown__empty,

@@ -5,8 +5,14 @@
  * and consistent container styling across all charts.
  */
 import ReactECharts from 'echarts-for-react';
-import type { EChartsOption } from 'echarts';
+import type {
+  DataZoomComponentOption,
+  ECharts,
+  EChartsOption,
+  LegendComponentOption,
+} from 'echarts';
 import * as echarts from 'echarts/core';
+import { useComparison } from '@/context/ComparisonContext';
 // Side-effect: registers the 'pow' theme on first import
 import './echarts-theme';
 
@@ -20,6 +26,27 @@ interface Props {
   style?: React.CSSProperties;
 }
 
+const linkedCharts = new Map<string, ECharts[]>();
+
+function linkChart(chart: ECharts, group: string) {
+  const peers = (linkedCharts.get(group) ?? []).filter((peer) => !peer.isDisposed());
+  linkedCharts.set(group, [...peers, chart]);
+  chart.group = group;
+  echarts.connect(group);
+
+  // ECharts only links later changes, so a resort added to a comparison
+  // starts with the zoom and hidden series the other panels already have.
+  if (!peers[0]) return;
+  const { dataZoom = [], legend = [] } = peers[0].getOption() as {
+    dataZoom?: DataZoomComponentOption[];
+    legend?: LegendComponentOption[];
+  };
+  chart.setOption({
+    dataZoom: dataZoom.map(({ start, end }) => ({ start, end })),
+    legend: legend.map(({ selected }) => ({ selected })),
+  });
+}
+
 export function BaseChart({
   option,
   height = 320,
@@ -28,6 +55,8 @@ export function BaseChart({
   className,
   style,
 }: Props) {
+  const comparing = useComparison() !== null;
+
   return (
     <div
       className={`base-chart ${className ?? ''}`}
@@ -50,13 +79,12 @@ export function BaseChart({
           theme="pow"
           style={{ height: '100%', width: '100%' }}
           opts={{ renderer: 'canvas' }}
-          notMerge
+          // Another resort can change this chart's scale, which shouldn't undo zoom or hidden series.
+          notMerge={!comparing}
+          replaceMerge={comparing ? 'series' : undefined}
           lazyUpdate
           onChartReady={(chart) => {
-            if (group) {
-              chart.group = group;
-              echarts.connect(group);
-            }
+            if (group) linkChart(chart, group);
           }}
         />
       )}

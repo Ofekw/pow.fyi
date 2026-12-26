@@ -93,6 +93,8 @@ jobs:
               { page: 'Home Page', viewport: 'Mobile (375x667)', file: 'home-mobile.png' },
               { page: 'Crystal Mountain', viewport: 'Desktop (1920x1080)', file: 'crystal-mountain-desktop.png' },
               { page: 'Crystal Mountain', viewport: 'Mobile (375x667)', file: 'crystal-mountain-mobile.png' },
+              { page: 'Comparison (5 resorts)', viewport: 'Desktop (1920x1080)', file: 'comparison-desktop.png' },
+              { page: 'Comparison (5 resorts)', viewport: 'Mobile (375x667)', file: 'comparison-mobile.png' },
             ];
             
             for (const shot of screenshots) {

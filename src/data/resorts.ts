@@ -1830,8 +1830,13 @@ export function haversineKm(lat1: number, lon1: number, lat2: number, lon2: numb
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
-export function getNearbyResorts(userLat: number, userLon: number, limit = 8): Resort[] {
-  return [...RESORTS]
+export function getNearbyResorts(
+  userLat: number,
+  userLon: number,
+  limit = 8,
+  excludeSlugs: string[] = [],
+): Resort[] {
+  return RESORTS.filter((r) => !excludeSlugs.includes(r.slug))
     .sort(
       (a, b) =>
         haversineKm(userLat, userLon, a.lat, a.lon) -
