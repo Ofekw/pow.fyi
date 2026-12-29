@@ -25,7 +25,7 @@ export const COLORS = {
   snow: '#9eddf7',
   morning: '#ffd183',
   night: '#b398ff',
-  rain: '#63d4ba',
+  rain: '#ff6e81',
   tempHigh: '#ff997b',
   tempLow: '#86a5ff',
   feels: '#ffd183',

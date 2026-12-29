@@ -7,7 +7,7 @@ colors:
   chart-past: "#898bc6"
   chart-am: "#ffd183"
   chart-night: "#b398ff"
-  chart-rain: "#63d4ba"
+  chart-rain: "#ff6e81"
   chart-temp-high: "#ff997b"
   chart-temp-low: "#86a5ff"
   chart-freezing: "#8cdbef"
