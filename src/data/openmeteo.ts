@@ -32,6 +32,12 @@ interface FetchOptions {
   beforeRequest?: () => Promise<void>;
   /** Receives each raw response. The mapped result can't show missing values. */
   onModelData?: (data: OMForecastResponse) => void;
+  /**
+   * Request only what daily snow, rain, temperature and wind need. Open-Meteo
+   * counts a request for over 10 variables as several calls. Other fields of the
+   * result are then meaningless.
+   */
+  essentialOnly?: boolean;
 }
 
 /** `fresh` asks the service worker for current data instead of its cached copy. */
@@ -93,6 +99,16 @@ const DAILY_VARS = [
   'wind_gusts_10m_max',
 ].join(',');
 
+const ESSENTIAL_HOURLY_VARS =
+  'temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m,freezing_level_height';
+const ESSENTIAL_DAILY_VARS = 'weather_code,temperature_2m_max,temperature_2m_min,wind_speed_10m_max';
+
+function variableParams({ essentialOnly }: FetchOptions): Record<string, string> {
+  return essentialOnly
+    ? { hourly: ESSENTIAL_HOURLY_VARS, daily: ESSENTIAL_DAILY_VARS }
+    : { current: CURRENT_VARS, hourly: HOURLY_VARS, daily: DAILY_VARS };
+}
+
 export interface OMForecastResponse {
   current?: { time: string; weather_code: number | null; is_day: number | null };
   hourly: RawHourly;
@@ -146,6 +162,30 @@ export function isForecastResponsePayload(data: unknown): data is OMForecastResp
     hasArrayFields(candidate.hourly, REQUIRED_HOURLY_KEYS)
     && hasArrayFields(candidate.daily, REQUIRED_DAILY_KEYS)
   );
+}
+
+/** Give fields that `essentialOnly` didn't request empty arrays. Missing essential fields stay missing. */
+function fillUnrequested(data: OMForecastResponse): OMForecastResponse {
+  const fill = <T extends object>(record: T, required: string[], requested: string) => ({
+    ...Object.fromEntries(required
+      .filter((key) => key !== 'time' && !requested.split(',').includes(key))
+      .map((key) => [key, []])),
+    ...record,
+  });
+  return {
+    ...data,
+    hourly: fill(data.hourly, REQUIRED_HOURLY_KEYS, ESSENTIAL_HOURLY_VARS),
+    daily: fill(data.daily, REQUIRED_DAILY_KEYS, ESSENTIAL_DAILY_VARS),
+  };
+}
+
+async function fetchRawForecast(
+  params: Record<string, string | number | boolean>,
+  options: FetchOptions,
+  fresh: boolean,
+): Promise<OMForecastResponse> {
+  const data = await fetchJSON<OMForecastResponse>(`${BASE}/forecast?${qs(params)}`, options, fresh);
+  return options.essentialOnly ? fillUnrequested(data) : data;
 }
 
 function mapCurrent(models: OMForecastResponse[]): BandForecast['current'] {
@@ -268,16 +308,13 @@ export async function fetchForecast(
     latitude: lat,
     longitude: lon,
     elevation,
-    current: CURRENT_VARS,
-    hourly: HOURLY_VARS,
-    daily: DAILY_VARS,
+    ...variableParams(options),
     timezone,
     forecast_days: forecastDays,
   };
   if (pastDays > 0) params.past_days = pastDays;
-  const url = `${BASE}/forecast?${qs(params)}`;
 
-  const data = await fetchJSON<OMForecastResponse>(url, options, fresh);
+  const data = await fetchRawForecast(params, options, fresh);
   options.onModelData?.(data);
   return mapForecast([data], band, elevation);
 }
@@ -308,16 +345,13 @@ export async function fetchMultiModelForecast(
         latitude: lat,
         longitude: lon,
         elevation,
-        current: CURRENT_VARS,
-        hourly: HOURLY_VARS,
-        daily: DAILY_VARS,
+        ...variableParams(options),
         timezone,
         forecast_days: forecastDays,
         models: model,
       };
       if (pastDays > 0) params.past_days = pastDays;
-      const url = `${BASE}/forecast?${qs(params)}`;
-      return fetchJSON<OMForecastResponse>(url, options, fresh);
+      return fetchRawForecast(params, options, fresh);
     }),
   );
 

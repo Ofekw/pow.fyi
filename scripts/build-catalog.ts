@@ -1,7 +1,7 @@
 import { RESORTS } from '../src/data/resorts';
-import type { Resort } from '../src/types';
+import type { ElevationBand, Resort } from '../src/types';
 import { cmToIn, fmtTemp } from '../src/utils/weather';
-import { FORECASTS_FILE, type StaticForecast } from './forecasts';
+import { FORECASTS_FILE, type StaticDay, type StaticForecast, type StaticPart } from './forecasts';
 
 const origin = 'https://pow.fyi';
 const escape = Bun.escapeHTML;
@@ -19,24 +19,78 @@ function forecast(resort: Resort, elevation: number) {
   return `https://api.open-meteo.com/v1/forecast?${params}`;
 }
 
-function forecastTable({ fetchedAt, days }: StaticForecast, midElevation: number) {
-  const total = days.reduce((sum, day) => sum + day.snowfallCm, 0);
+const BANDS = ['base', 'mid', 'top'] as const;
+const BAND_LABELS = { base: 'Base', mid: 'Mid-mountain', top: 'Top' };
+
+const snow = (cm: number) => `${cmToIn(cm).toFixed(1)} in (${cm.toFixed(1)} cm)`;
+const totalSnow = (days: StaticDay[]) => snow(days.reduce((sum, day) => sum + day.snowfallCm, 0));
+const formatDate = (value: string, options: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', ...options }).format(new Date(value));
+/** The full date stays in `datetime` for anything that parses the page. */
+const time = (value: string, options: Intl.DateTimeFormatOptions) =>
+  `<time datetime="${escape(value)}">${formatDate(value, options)}</time>`;
+const shortDate = (date: string) => time(date, { weekday: 'short', month: 'short', day: 'numeric' });
+const longDate = (date: string) => time(date, { dateStyle: 'medium' });
+const dateRange = (days: StaticDay[]) => `${longDate(days[0]!.date)} to ${longDate(days.at(-1)!.date)}`;
+const updated = (fetchedAt: string) =>
+  `Updated ${time(fetchedAt, { dateStyle: 'medium', timeStyle: 'short' })} UTC`;
+const row = (date: string, cells: string[]) =>
+  `<tr><td>${shortDate(date)}</td>${cells.map(cell => `<td>${escape(cell)}</td>`).join('')}</tr>`;
+/** Wide tables scroll inside this on a phone. It takes focus so the keyboard can scroll it. */
+const table = (label: string, headings: string[], rows: string[]) =>
+  `<div class="static-table" role="region" aria-label="${escape(label)}" tabindex="0"><table>
+      <thead><tr>${headings.map(heading => `<th scope="col">${escape(heading)}</th>`).join('')}</tr></thead>
+      <tbody>${rows.join('\n')}</tbody>
+      </table></div>`;
+
+function forecastTable(label: string, { days, fetchedAt }: StaticPart) {
+  return `<h3>${label}</h3>
+      <p>Total snowfall, ${dateRange(days)}: <strong>${totalSnow(days)}</strong></p>
+      ${table(
+        `${label} forecast`,
+        ['Date', 'Weather', 'Snowfall', 'Rain', 'Low', 'High', 'Max wind'],
+        days.map(day => row(day.date, [
+          day.weather,
+          snow(day.snowfallCm),
+          `${day.rainMm} mm`,
+          `${fmtTemp(day.temperatureMinC)} (${fmtTemp(day.temperatureMinC, 'C')})`,
+          `${fmtTemp(day.temperatureMaxC)} (${fmtTemp(day.temperatureMaxC, 'C')})`,
+          `${Math.round(day.windSpeedMaxKmh)} km/h`,
+        ])),
+      )}
+      <p><small>${updated(fetchedAt)}</small></p>`;
+}
+
+function pastSnowTable(forecast: StaticForecast, bandLabel: (band: ElevationBand) => string) {
+  const past = BANDS.flatMap(band => {
+    const part = forecast.past?.[band];
+    return part ? [{ label: bandLabel(band), ...part }] : [];
+  });
+  if (past.length === 0) return '';
+  const dates = [...new Set(past.flatMap(({ days }) => days.map(({ date }) => date)))].sort();
+  return `<h2>Past snowfall</h2>
+      <p>Open-Meteo model estimates, not measured snowfall. The JSON also has weather, rain, temperature and wind for these days.</p>
+      <ul>${past.map(({ label, days, fetchedAt }) =>
+        `<li>${label}, ${dateRange(days)}: <strong>${totalSnow(days)}</strong> <small>${updated(fetchedAt)}</small></li>`
+      ).join('\n')}</ul>
+      ${table(
+        'Past snowfall',
+        ['Date', ...past.map(({ label }) => label)],
+        dates.map(date => row(date, past.map(({ days }) => {
+          const day = days.find(d => d.date === date);
+          return day ? snow(day.snowfallCm) : 'No data';
+        }))),
+      )}`;
+}
+
+function savedForecast(forecast: StaticForecast, bandLabel: (band: ElevationBand) => string) {
   return `<h2>Pow.fyi daily forecast</h2>
-      <p>Mid-mountain (${midElevation} m), fetched ${escape(fetchedAt)}. Dates are local to the resort.
-      Don’t rely on it if it was fetched more than a day ago.</p>
-      <p>Total snowfall, ${escape(days[0]!.date)} to ${escape(days.at(-1)!.date)}: ${cmToIn(total).toFixed(1)} in (${total.toFixed(1)} cm)</p>
-      <table>
-      <tr><th>Date</th><th>Weather</th><th>Snowfall</th><th>Rain</th><th>Low</th><th>High</th><th>Max wind</th></tr>
-      ${days.map(day => `<tr>${[
-        day.date,
-        day.weather,
-        `${cmToIn(day.snowfallCm).toFixed(1)} in (${day.snowfallCm.toFixed(1)} cm)`,
-        `${day.rainMm} mm`,
-        `${fmtTemp(day.temperatureMinC)} (${fmtTemp(day.temperatureMinC, 'C')})`,
-        `${fmtTemp(day.temperatureMaxC)} (${fmtTemp(day.temperatureMaxC, 'C')})`,
-        `${Math.round(day.windSpeedMaxKmh)} km/h`,
-      ].map(cell => `<td>${escape(cell)}</td>`).join('')}</tr>`).join('\n')}
-      </table>`;
+      <p>Dates are local to the resort. Don’t rely on numbers updated more than a day ago.</p>
+      ${BANDS.map(band => {
+        const part = band === 'mid' ? forecast : forecast[band];
+        return part ? forecastTable(bandLabel(band), part) : '';
+      }).join('\n')}
+      ${pastSnowTable(forecast, bandLabel)}`;
 }
 
 export function buildCatalog(
@@ -69,7 +123,7 @@ ${[`${origin}/`, ...directory.map(r => r.url)].map(url => `<url><loc>${url}</loc
   for (const resort of resorts) {
     const { slug, name, region, country, elevation, website, camsUrl } = resort;
     const latest = forecasts[slug];
-    const bands = ['base', 'mid', 'top'] as const;
+    const bandLabel = (band: ElevationBand) => `${BAND_LABELS[band]} (${elevation[band]} m)`;
     const openMeteo = {
       base: forecast(resort, elevation.base),
       mid: forecast(resort, elevation.mid),
@@ -82,15 +136,15 @@ ${[`${origin}/`, ...directory.map(r => r.url)].map(url => `<url><loc>${url}</loc
     const html = page(`<a href="/">All resorts</a>
       <h1>${title}</h1>
       <p>Coordinates: ${resort.lat}, ${resort.lon}. Vertical drop: ${resort.verticalDrop} m.</p>
-      <p><a href="/resort/${slug}.json">Resort data (JSON)</a>
+      <p class="static-links"><a href="/resort/${slug}.json">Resort data (JSON)</a>
       ${website ? `<a href="${escape(website)}">Official resort website</a>` : ''}
       ${camsUrl ? `<a href="${escape(camsUrl)}">Mountain cameras</a>` : ''}</p>
-      ${latest ? forecastTable(latest, elevation.mid) : ''}
+      ${latest ? savedForecast(latest, bandLabel) : ''}
       <h2>Live Open-Meteo forecasts (JSON)</h2>
       <p>14 past days and 7 forecast days in local time. Snow in cm, rain in mm, temperature in °C.
       These are model estimates, not observations or Pow.fyi’s blended forecast. Enable JavaScript for the live blend.</p>
-      <ul>${bands.map(band =>
-        `<li><a href="${escape(openMeteo[band])}">${band} (${elevation[band]} m)</a></li>`
+      <ul>${BANDS.map(band =>
+        `<li><a href="${escape(openMeteo[band])}">${bandLabel(band)}</a></li>`
       ).join('\n')}</ul>`);
     files.set(`resort/${slug}.html`, html.replace(/<title>.*?<\/title>/, () =>
       `<title>${title} snow forecast | Pow.fyi</title>`));

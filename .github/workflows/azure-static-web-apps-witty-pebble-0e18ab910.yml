@@ -30,7 +30,7 @@ jobs:
 
       - name: Fetch forecasts for the static pages
         run: bun run fetch-forecasts
-        timeout-minutes: 10
+        timeout-minutes: 14
         continue-on-error: true # Never block a deploy on weather data
 
       - name: Build app
