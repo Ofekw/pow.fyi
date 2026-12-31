@@ -183,6 +183,81 @@ html {
   scroll-padding-top: calc(var(--bar-height) + 12px);
 }
 
+/* ── Pages without JavaScript (scripts/build-catalog.ts) ── */
+.static-catalog {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: var(--space-xl) var(--gutter) var(--space-2xl);
+  line-height: 1.5;
+}
+.static-catalog h1 {
+  margin: var(--space-md) 0;
+  font-size: clamp(2rem, 4vw, 3rem);
+}
+.static-catalog h2 {
+  margin: var(--space-2xl) 0 var(--space-sm);
+  font-size: 1.55rem;
+}
+.static-catalog h3 {
+  margin: var(--space-xl) 0 var(--space-xs);
+  font-size: 1.2rem;
+}
+.static-catalog p,
+.static-catalog ul {
+  margin: var(--space-sm) 0;
+  color: var(--color-text-muted);
+}
+.static-catalog ul {
+  list-style: none;
+}
+.static-catalog li {
+  padding: var(--space-xs) 0;
+}
+.static-catalog strong {
+  color: var(--color-text);
+}
+.static-catalog small {
+  font-size: 0.875rem;
+}
+.static-links a {
+  display: inline-block;
+  margin-right: var(--space-lg);
+}
+.static-table {
+  margin: var(--space-md) 0;
+  overflow-x: auto;
+  background: var(--color-surface);
+  border-radius: var(--radius-md);
+}
+.static-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.static-table th,
+.static-table td {
+  padding: 10px var(--space-md);
+  text-align: left;
+}
+.static-table th {
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.static-table td {
+  border-top: 1px solid var(--color-border);
+}
+@media (max-width: 600px) {
+  .static-table table {
+    font-size: 0.875rem;
+  }
+  .static-table th,
+  .static-table td {
+    padding: var(--space-sm);
+  }
+}
+
 /* ── Animations ──────────────────────────────────── */
 @keyframes fadeInUp {
   from {

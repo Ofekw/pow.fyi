@@ -1242,3 +1242,22 @@ Choosing between nearby mountains meant opening each one in turn and remembering
 - A new graph on this page needs `useSharedRange` for its scale, and gaps for missing days and hours.
 - A shared link reopens the whole comparison, but the share image still shows only the resort being viewed.
 - With one resort, the snow axes stay fixed and cut off heavy snow as before. A comparison extends them.
+
+## Every elevation and past days in the static pages
+
+### What changed
+The static resort pages and JSON now also have the 7-day forecast at base and top, and the past 14 days of snowfall at all three elevations. `forecast.days` is still mid-mountain, so existing readers keep working. The new fields are `forecast.base`, `forecast.top` and `forecast.past`, each with its own `fetchedAt`.
+
+### Why
+Those numbers were only available through Open-Meteo links, and Open-Meteo's robots.txt blocks some AI fetch tools.
+
+### Key files affected
+- `scripts/forecasts.ts` fetches the new parts after every mid-mountain forecast, with a separate 5-minute budget. If one fails, the live site's numbers stay for up to a day, with their original `fetchedAt`. After that the part is left out.
+- `src/data/openmeteo.ts` has an `essentialOnly` option that requests 9 variables instead of 28. The app doesn't use it.
+- `scripts/build-catalog.ts` and `public/llms.txt` show and describe the numbers.
+- `src/styles/index.css` styles the pages shown without JavaScript. Tables have short dates, with the full date in each `<time>` element.
+- `.github/workflows/azure-static-web-apps-witty-pebble-0e18ab910.yml` gives the forecast step 14 minutes instead of 10.
+
+### Follow-up notes
+- A full run makes 1,536 requests instead of 384. A push to `main` within 5 hours of one reuses its base, top and past days, so it makes 384. Open-Meteo weights requests by variables and days, so by its published formula that is about 1,540 calls instead of 1,080, or about 6,100 of the 10,000 free calls a day at four runs.
+- Past days are Open-Meteo model estimates, not measured snowfall. They are calendar-day totals, while the app's recent snowfall runs from 6 AM to 6 AM.

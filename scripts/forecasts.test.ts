@@ -275,8 +275,8 @@ describe('static forecasts', () => {
     const files = buildCatalog(template, [vail, alta], { [vail.slug]: forecast });
 
     const html = files.get('resort/vail-co.html');
-    expect(html).toContain('Total snowfall, 2026-12-24 to 2026-12-24: 2.0 in (5.0 cm)');
-    expect(html).toContain('<td>2026-12-24</td><td>Snow</td><td>2.0 in (5.0 cm)</td>');
+    expect(html).toMatch(/Total snowfall, .*>Dec 24, 2026<.* to .*>Dec 24, 2026<.*2\.0 in \(5\.0 cm\)/);
+    expect(html).toContain('<td><time datetime="2026-12-24">Thu, Dec 24</time></td><td>Snow</td><td>2.0 in (5.0 cm)</td>');
     expect(html).toContain(forecast.fetchedAt);
     expect(JSON.parse(files.get('resort/vail-co.json')!).forecast).toEqual(forecast);
 
